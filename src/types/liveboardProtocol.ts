@@ -724,7 +724,7 @@ export interface MissionEndedPayload {
   leaderboard: LeaderboardEntry[];
 }
 
-/** tournament:started, per recipient, sessionRoom.js:2665 via :1612. */
+/** tournament:started, per recipient, sessionRoom.js broadcastTournamentRoundEvent. */
 export interface TournamentStartedPayload {
   config: TournamentConfig;
   round: number;
@@ -732,18 +732,22 @@ export interface TournamentStartedPayload {
   tournamentId?: string;
   scheduleId: string | null;
   pairings: TournamentPairing[];
+  /** Each PvP game's clocks at round start, keyed by gameId; byes have no entry (sessionRoom.js broadcastTournamentRoundEvent). */
+  gameClocks: Record<string, TournamentClocksWire>;
   /** Always [] at round 1. */
   standings: TournamentStanding[];
   myGame: TournamentMyGame | null;
 }
 
-/** tournament:round-started, per recipient, sessionRoom.js:2043 via :1612. No config, no standings. */
+/** tournament:round-started, per recipient, sessionRoom.js broadcastTournamentRoundEvent. No config, no standings. */
 export interface TournamentRoundStartedPayload {
   round: number;
   /** Optional: sent by the server today (sessionRoom.js:2045); removed by tournament-single-view step K — clients use scheduleId. */
   tournamentId?: string;
   scheduleId: string | null;
   pairings: TournamentPairing[];
+  /** Each PvP game's clocks at round start, keyed by gameId; byes have no entry (sessionRoom.js broadcastTournamentRoundEvent). */
+  gameClocks: Record<string, TournamentClocksWire>;
   myGame: TournamentMyGame | null;
 }
 

@@ -19,6 +19,8 @@ import type {
   TournamentByeMoveRefusedAck,
   TournamentGameResumedPayload,
   TournamentMyGame,
+  TournamentRoundStartedPayload,
+  TournamentStartedPayload,
 } from '../index';
 import { MOVE_ACK_GONE_ERRORS } from '../index';
 
@@ -41,6 +43,17 @@ const PVP_GAME: TournamentMyGame = {
   gameId: 'g2', color: 'black', opponentName: 'Ana B', engineLevel: null, fen: AFTER_E4,
   moves: [{ san: 'e4', byColor: 'white', clockAfterMs: 299500, at: NOW, lagMs: 0, compMs: 0, clientMoveTimeMs: null }],
   clocks: PVP_CLOCKS, clock: null, status: 'paused', drawOfferBy: null,
+};
+
+const STARTED: TournamentStartedPayload = {
+  config: { name: null, rounds: 3, timeControlSeconds: 300, incrementSeconds: 0, fallbackEngineLevel: 10, engineLevel: null, startFen: null, breakSeconds: 60, allowDrawOffers: true },
+  round: 1, scheduleId: null, pairings: [{ white: 'u2', black: 'u3', gameId: 'g1' }],
+  gameClocks: { g1: PVP_CLOCKS }, standings: [], myGame: null,
+};
+
+const ROUND_STARTED: TournamentRoundStartedPayload = {
+  round: 2, scheduleId: null, pairings: [{ white: 'u2', black: 'u3', gameId: 'g1' }],
+  gameClocks: { g1: PVP_CLOCKS }, myGame: null,
 };
 
 const LINE_ONE_RESULT: QuizMoveTerminalResult = {
@@ -96,11 +109,20 @@ const BAD_STALE: QuizMoveResultPayload = { status: 'rejected', reason: 'stale-in
 const BAD_BYE: TournamentMyGame = { ...BYE_GAME, clocks: PVP_CLOCKS };
 // @ts-expect-error the PvP clock always carries the server's now
 const BAD_CLOCKS: TournamentClocksWire = { white: 1, black: 1, turnStartedAt: null, firstMoveDeadline: null };
+// @ts-expect-error tournament:started always carries gameClocks
+const BAD_STARTED_NO_CLOCKS: TournamentStartedPayload = { ...STARTED, gameClocks: undefined };
+// @ts-expect-error tournament:round-started always carries gameClocks
+const BAD_ROUND_STARTED_NO_CLOCKS: TournamentRoundStartedPayload = { round: 2, scheduleId: null, pairings: [], myGame: null };
+// @ts-expect-error a gameClocks entry is the full clocks wire, not a bare { white, black } pair
+const BAD_GAME_CLOCKS_ENTRY: TournamentRoundStartedPayload = { ...ROUND_STARTED, gameClocks: { g1: { white: 1, black: 1 } } };
 // @ts-expect-error 'tournament:create' is a coach event, not in the student map
 const BAD_CLIENT_EVENT: keyof LiveboardClientToServerEvents = 'tournament:create';
 // @ts-expect-error 'quiz:student-move' goes to the coach only, not in the student map
 const BAD_SERVER_EVENT: keyof LiveboardServerToClientEvents = 'quiz:student-move';
-void [BAD_CORRECT, BAD_NO_LINE, BAD_STALE, BAD_BYE, BAD_CLOCKS, BAD_CLIENT_EVENT, BAD_SERVER_EVENT];
+void [
+  BAD_CORRECT, BAD_NO_LINE, BAD_STALE, BAD_BYE, BAD_CLOCKS, BAD_STARTED_NO_CLOCKS, BAD_ROUND_STARTED_NO_CLOCKS,
+  BAD_GAME_CLOCKS_ENTRY, BAD_CLIENT_EVENT, BAD_SERVER_EVENT,
+];
 
 // The terminal statuses are exactly the shared QuizMoveResultStatus (checked in both directions).
 const STATUS_A: QuizMoveResultStatus[] = [] as QuizMoveTerminalResult['status'][];
@@ -147,6 +169,11 @@ describe('liveboard protocol event maps', () => {
 });
 
 describe('liveboard protocol narrowing', () => {
+  test('the round-start payloads key each PvP game\'s clocks by gameId', () => {
+    expect(STARTED.gameClocks.g1.serverNow).toBe(NOW);
+    expect(ROUND_STARTED.gameClocks.g1.white).toBe(299500);
+  });
+
   test('a tournament game narrows to bye or PvP on clocks', () => {
     const read = (g: TournamentMyGame) => (g.clocks === null ? g.engineLevel : g.clocks.serverNow);
     expect(read(BYE_GAME)).toBe(5);
