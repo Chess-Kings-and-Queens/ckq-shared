@@ -1,6 +1,8 @@
 import {
   checkPgn,
   checkPgnText,
+  acceptPgn,
+  acceptPgnText,
   firstBlockingMessage,
   repairPgnTags,
   repairPgnText,
@@ -203,10 +205,20 @@ describe('checkPgn — positions and null moves (pgn-check-single-source-plan.md
 
   test.each([
     ['no FEN', `${TAGS}\n\n*`],
-    ['a FEN that is not a FEN', `${TAGS}\n[SetUp "1"]\n[FEN "not a fen"]\n\n*`],
-    ['a FEN with no SetUp tag, which the reader ignores', `${TAGS}\n[FEN "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"]\n\n*`],
   ])('allowing positions does not excuse %s', (_label, pgn) => {
     expect(checkPgn(pgn, { positions: 'allow' }).issues).toEqual([{ code: 'no-moves', severity: 'blocking' }]);
+  });
+
+  test('allowing positions does not excuse a FEN that is not a FEN: start-fen-unreadable', () => {
+    expect(checkPgn(`${TAGS}\n[SetUp "1"]\n[FEN "not a fen"]\n\n*`, { positions: 'allow' }).issues).toEqual([
+      { code: 'start-fen-unreadable', severity: 'blocking' },
+    ]);
+  });
+
+  test('a FEN with no SetUp tag is the start: position-only, usable', () => {
+    const result = checkPgn(`${TAGS}\n[FEN "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"]\n\n*`, { positions: 'allow' });
+    expect(result.usable).toBe(true);
+    expect(result.issues).toEqual([{ code: 'position-only', severity: 'advisory' }]);
   });
 
   test('a null move in the main line is unreadable only', () => {
@@ -229,9 +241,86 @@ describe('checkPgn — positions and null moves (pgn-check-single-source-plan.md
 });
 
 describe('PGN_ISSUE_CODES', () => {
-  test('lists the seven codes', () => {
+  test('lists the nine codes', () => {
     expect([...PGN_ISSUE_CODES]).toEqual([
       'unreadable', 'no-moves', 'rating-in-name', 'missing-player', 'missing-result', 'position-only', 'null-move',
+      'start-fen-unreadable', 'start-fen-illegal',
     ]);
+  });
+});
+
+describe('checkPgn — the start position (pgn-start-position-single-source-plan D2, D3)', () => {
+  const TAGS = '[White "A"]\n[Black "B"]\n[Result "*"]';
+  const withFen = (fen: string, moves: string, setUp = true): string => `${TAGS}\n${setUp ? '[SetUp "1"]\n' : ''}[FEN "${fen}"]\n\n${moves}`;
+  const ROOK_0_0 = '8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 0';
+
+  test('a garbage FEN with a move is start-fen-unreadable', () => {
+    expect(checkPgn(withFen('not a fen', '1. e4 *')).issues).toEqual([{ code: 'start-fen-unreadable', severity: 'blocking' }]);
+  });
+
+  test('a no-king FEN with a move is start-fen-illegal', () => {
+    const result = checkPgn(withFen('8/8/8/8/8/8/4P3/8 w - - 0 1', '1. e4 *'));
+    expect(result.usable).toBe(false);
+    expect(result.issues.map((i) => i.code)).toContain('start-fen-illegal');
+  });
+
+  test('a two-king FEN with a move is start-fen-illegal', () => {
+    const result = checkPgn(withFen('4k3/8/8/8/8/8/8/3KK3 w - - 0 1', '1. Kd2 *'));
+    expect(result.usable).toBe(false);
+    expect(result.issues.map((i) => i.code)).toContain('start-fen-illegal');
+  });
+
+  test('a FEN with no SetUp is the start: 1. e4 is not playable from it', () => {
+    const result = checkPgn(withFen('8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 1', '1. e4 *', false));
+    expect(result.usable).toBe(false);
+    expect(result.issues.map((i) => i.code)).toEqual(['unreadable']);
+  });
+
+  test('a game with a 0 0 FEN is still usable', () => {
+    expect(checkPgn(withFen(ROOK_0_0, '1. Rg3 *')).usable).toBe(true);
+  });
+
+  test('a no-king diagram under allow is usable and position-only', () => {
+    const result = checkPgn(withFen('8/8/8/8/8/8/4P3/8 w - - 0 1', '*'), { positions: 'allow' });
+    expect(result.usable).toBe(true);
+    expect(result.issues.map((i) => i.code)).toContain('position-only');
+  });
+});
+
+describe('firstBlockingMessage — start position codes', () => {
+  test.each([
+    ['start-fen-unreadable', 'Start position (FEN) could not be read'],
+    ['start-fen-illegal', 'Start position (FEN) is not a legal position'],
+  ] as const)('%s', (code, message) => {
+    const check = { usable: false, plies: 0, issues: [{ code, severity: 'blocking' as const }] };
+    expect(PGN_ISSUE_MESSAGES[code]).toBe(message);
+    expect(firstBlockingMessage([check], false)).toBe(message);
+    expect(firstBlockingMessage([{ usable: true, plies: 2, issues: [] }, check], true)).toBe(`Game 2: ${message}`);
+  });
+});
+
+describe('acceptPgn and acceptPgnText (pgn-start-position-single-source-plan D4)', () => {
+  const TAGS = '[White "A"]\n[Black "B"]\n[Result "*"]';
+  const BAD = `${TAGS}\n[FEN "8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 0"]\n\n1. Rg3 *`;
+  const FIXED = `${TAGS}\n[SetUp "1"]\n[FEN "8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 1"]\n\n1. Rg3 *`;
+
+  test('acceptPgn returns the repaired PGN and its check', () => {
+    const { pgn, check } = acceptPgn(BAD);
+    expect(pgn).toBe(FIXED);
+    expect(check).toEqual(checkPgn(FIXED));
+    expect(check.usable).toBe(true);
+  });
+
+  test('acceptPgn returns a clean game as the same string', () => {
+    expect(acceptPgn(CLEAN).pgn).toBe(CLEAN);
+  });
+
+  test('acceptPgnText repairs the one bad game of three and reports games and checks', () => {
+    const raw = [CLEAN, BAD, CLEAN].join('\n\n');
+    const result = acceptPgnText(raw);
+    expect(result.text).toBe([CLEAN, FIXED, CLEAN].join('\n\n'));
+    expect(result.games).toBe(3);
+    expect(result.checks).toHaveLength(3);
+    expect(result.checks.every((c) => c.usable)).toBe(true);
   });
 });

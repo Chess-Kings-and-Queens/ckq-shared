@@ -13,6 +13,7 @@ export * from './homeworkUtils';
 export * from './decodeJwt';
 export * from './moveTree';
 export * from './pgnCheck';
+export * from './pgnStart';
 export * from './puzzleLines';
 export * from './puzzleQuestions';
 export * from './boardEditor';

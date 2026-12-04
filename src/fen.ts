@@ -33,3 +33,15 @@ export function fenFields(fen: unknown): FenFields | null {
 export function fenFromFields(f: FenFields): string {
   return `${f.placement} ${f.turn} ${f.castling} ${f.enPassant} ${f.halfmove} ${f.fullmove}`;
 }
+
+/**
+ * The one start-FEN canonicaliser (pgn-start-position-single-source-plan D1, D2). `null` unless the FEN has exactly
+ * 4 or 6 fields and `fenFields` reads it; otherwise its canonical six-field form (fullmove 0 reads as 1, a 4-field FEN
+ * gains `0 1`). A 5- or 7+-field FEN is null: which field is missing cannot be known.
+ */
+export function canonicalStartFen(fen: string): string | null {
+  const count = fen.trim().split(/\s+/).length;
+  if (count !== 4 && count !== 6) return null;
+  const f = fenFields(fen);
+  return f ? fenFromFields(f) : null;
+}

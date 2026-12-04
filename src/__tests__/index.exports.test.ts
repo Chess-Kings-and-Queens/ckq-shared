@@ -133,6 +133,17 @@ const NEW_RUNTIME_EXPORTS = [
   'splitRatingFromName',
   'PGN_ISSUE_CODES',
   'PGN_ISSUE_MESSAGES',
+  'acceptPgn',
+  'acceptPgnText',
+  // pgnStart.ts / fen.ts / chessUtils.ts (pgn-start-position-single-source-plan)
+  'pgnStartPosition',
+  'pgnStartFen',
+  'repairPgnStartFen',
+  'repairPgnTextStartFens',
+  'PUZZLE_START_ERROR_MESSAGE',
+  'canonicalStartFen',
+  'pgnTagBlock',
+  'rewriteStartTags',
   // types/privateClass.ts
   'PRIVATE_CLASS_CONTRACT_TYPE_LABELS',
   // weeklyReportDisplay.ts

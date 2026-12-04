@@ -1,19 +1,27 @@
 // The one PGN acceptance check and tag repair in the platform (docs/plans/pgn-check-single-source-plan.md).
 // Reads through `parsePgnTree`/`parsePgnHeader`, writes tags through `withPgnTags`.
+// The start position comes from `pgnStartPosition`; entry points accept a PGN through `acceptPgn`/`acceptPgnText` (pgn-start-position-single-source-plan).
 
 import { START_FEN, normalisePgnForReading, parsePgnHeader, splitPgnGames, withPgnTags } from './chessUtils';
 import { mainLine, parsePgnTree } from './moveTree';
+import { pgnStartPosition, repairPgnStartFen, repairPgnTextStartFens } from './pgnStart';
 
 export const PGN_ISSUE_CODES = [
   'unreadable', 'no-moves', 'rating-in-name', 'missing-player', 'missing-result', 'position-only', 'null-move',
+  'start-fen-unreadable', 'start-fen-illegal',
 ] as const;
 export type PgnIssueCode = typeof PGN_ISSUE_CODES[number];
 export type PgnIssueSeverity = 'blocking' | 'fixable' | 'advisory';
 export interface PgnIssue { code: PgnIssueCode; severity: PgnIssueSeverity; side?: 'white' | 'black'; }
 export interface PgnCheck { usable: boolean; plies: number; issues: PgnIssue[]; }
 export interface PgnRepair { code: 'rating-in-name'; side: 'white' | 'black'; before: string; name: string; elo: number; }
-export const PGN_ISSUE_MESSAGES: Readonly<Record<'unreadable' | 'no-moves', string>> =
-  { unreadable: 'PGN could not be read', 'no-moves': 'PGN has no moves' };
+export type PgnBlockingCode = 'unreadable' | 'no-moves' | 'start-fen-unreadable' | 'start-fen-illegal';
+export const PGN_ISSUE_MESSAGES: Readonly<Record<PgnBlockingCode, string>> = {
+  unreadable: 'PGN could not be read',
+  'no-moves': 'PGN has no moves',
+  'start-fen-unreadable': 'Start position (FEN) could not be read',
+  'start-fen-illegal': 'Start position (FEN) is not a legal position',
+};
 
 const RESULTS = ['1-0', '0-1', '1/2-1/2', '*'];
 const SIDES = ['white', 'black'] as const;
@@ -45,10 +53,13 @@ function sideTags(tags: Record<string, string>, side: 'white' | 'black'): { name
  * because it holds a null move is the advisory `null-move`.
  */
 export function checkPgn(pgn: string, opts: { positions?: 'allow' | 'reject' } = {}): PgnCheck {
+  const start = pgnStartPosition(pgn);
+  if (!start.ok) return { usable: false, plies: 0, issues: [{ code: start.problem, severity: 'blocking' }] };
   const root = parsePgnTree(pgn);
   if (root === null) return { usable: false, plies: 0, issues: [{ code: 'unreadable', severity: 'blocking' }] };
   const issues: PgnIssue[] = [];
   const plies = mainLine(root).length;
+  if (plies > 0 && !start.legal) issues.push({ code: 'start-fen-illegal', severity: 'blocking' });
   if (plies === 0) {
     if (opts.positions === 'allow' && root.fen !== START_FEN) issues.push({ code: 'position-only', severity: 'advisory' });
     else issues.push({ code: 'no-moves', severity: 'blocking' });
@@ -75,12 +86,24 @@ export function checkPgnText(raw: string, opts: { positions?: 'allow' | 'reject'
   return { games: checks.length, checks };
 }
 
+/** The one acceptance step for a PGN game (pgn-start-position-single-source-plan D4): start FEN repaired, then checked. Store or load the returned `pgn`. */
+export function acceptPgn(pgn: string, opts: { positions?: 'allow' | 'reject' } = {}): { pgn: string; check: PgnCheck } {
+  const repaired = repairPgnStartFen(pgn).pgn;
+  return { pgn: repaired, check: checkPgn(repaired, opts) };
+}
+
+/** `acceptPgn` for a text that may hold several games; the returned `text` keeps every byte outside a repaired tag block. */
+export function acceptPgnText(raw: string, opts: { positions?: 'allow' | 'reject' } = {}): { text: string; games: number; checks: PgnCheck[] } {
+  const { text } = repairPgnTextStartFens(raw);
+  return { text, ...checkPgnText(text, opts) };
+}
+
 /** The message of the first blocking issue, prefixed `Game N: ` (1-based) when `numbered`; null when none. */
 export function firstBlockingMessage(checks: PgnCheck[], numbered: boolean): string | null {
   for (let i = 0; i < checks.length; i++) {
     const blocking = checks[i].issues.find((issue) => issue.severity === 'blocking');
-    if (blocking && (blocking.code === 'unreadable' || blocking.code === 'no-moves')) {
-      const message = PGN_ISSUE_MESSAGES[blocking.code];
+    if (blocking && blocking.code in PGN_ISSUE_MESSAGES) {
+      const message = PGN_ISSUE_MESSAGES[blocking.code as PgnBlockingCode];
       return numbered ? `Game ${i + 1}: ${message}` : message;
     }
   }

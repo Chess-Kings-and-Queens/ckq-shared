@@ -61,3 +61,45 @@ describe('PGN tag regex boundary', () => {
     expect(PGN_TAG_REGEX.test(sample)).toBe(false);
   });
 });
+
+// Static guard (pgn-start-position-single-source-plan D11): a game's start position is derived by exactly one file,
+// src/pgnStart.ts. A FEN read off a parsed header or a tags/headers object anywhere else is a second reader.
+// `withPgnTags` writes the tag and `ChessGame` reads chess.js's own header; neither derives a start.
+describe('FEN tag read boundary', () => {
+  const FEN_ALLOWED = ['pgnStart.ts'];
+  const FEN_HEADER_READ = /parsePgnHeader\([^)]*\)\s*\.FEN\b|\b(?:tags|headers?)\.FEN\b/;
+  const files = walk(SRC);
+
+  test('scans a real file set', () => {
+    expect(files.length).toBeGreaterThan(0);
+    expect(files.some((f) => f.endsWith('pgnStart.ts'))).toBe(true);
+  });
+
+  test('only src/pgnStart.ts reads a FEN off a parsed header', () => {
+    const offenders = files
+      .filter((f) => FEN_HEADER_READ.test(fs.readFileSync(f, 'utf8')))
+      .map((f) => path.relative(SRC, f).split(path.sep).join('/'))
+      .filter((rel) => !FEN_ALLOWED.includes(rel));
+    expect(offenders).toEqual([]);
+  });
+
+  test('the allowed file really does match', () => {
+    expect(FEN_HEADER_READ.test(fs.readFileSync(path.join(SRC, 'pgnStart.ts'), 'utf8'))).toBe(true);
+  });
+
+  // Fixtures are built by concatenation so this file does not match itself.
+  test.each([
+    'parsePgnHeader(pgn)' + '.' + 'FEN',
+    'tags' + '.' + 'FEN',
+  ])('the pattern catches %s', (sample) => {
+    expect(FEN_HEADER_READ.test(sample)).toBe(true);
+  });
+
+  test.each([
+    'merged' + '.FEN',
+    '[FEN "x"]',
+    'FENCE',
+  ])('the pattern ignores %s', (sample) => {
+    expect(FEN_HEADER_READ.test(sample)).toBe(false);
+  });
+});
