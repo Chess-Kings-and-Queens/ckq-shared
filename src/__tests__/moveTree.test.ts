@@ -798,4 +798,21 @@ ${body}`;
   test('a comment of marks only gives a null prompt and its squares', () => {
     expect(pgnPositionPuzzle(game(NO_KINGS, '{[%csl Ga1]} *'))).toEqual({ fen: NO_KINGS, prompt: null, squares: ['a1'], arrows: [] });
   });
+  test('a fullmove-0 position puzzle returns the canonical FEN (pgn-start-position-single-source-plan D2)', () => {
+    expect(pgnPositionPuzzle(game('8/8/8/8/3N4/8/8/8 w - - 0 0', '{ Move the knight. [%cal Gd4c6] } *'))?.fen).toBe(KNIGHT_D4);
+  });
+  test('a FEN without SetUp still returns its puzzle', () => {
+    expect(pgnPositionPuzzle(`[FEN "${KNIGHT_D4}"]\n\n{ Move the knight. [%cal Gd4c6] } *`)?.fen).toBe(KNIGHT_D4);
+  });
+  test('a five-field FEN is null', () => {
+    expect(pgnPositionPuzzle(game('8/8/8/8/3N4/8/8/8 w - 0 10', '{ Click. [%csl Ga1] } *'))).toBeNull();
+  });
+});
+
+describe('parsePgnTree — a FEN tag without SetUp is the start (pgn-start-position-single-source-plan D2)', () => {
+  test('reads the FEN as the root and plays from it', () => {
+    const root = parsePgnTree('[FEN "8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 1"]\n\n1. Rg3 *');
+    expect(root?.fen).toBe('8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 1');
+    expect(root && mainLine(root)).toHaveLength(1);
+  });
 });

@@ -1,5 +1,5 @@
 import { ChessGame } from './chessGame';
-import { fenFields, fenFromFields } from './fen';
+import { canonicalStartFen, fenFields } from './fen';
 
 /**
  * Convert a single UCI move (e.g. "e2e4", "a7a8q") to SAN given the position FEN.
@@ -153,30 +153,65 @@ function findNullVariations(moves: string): { ranges: [number, number][]; mainLi
   return { ranges, mainLineNull };
 }
 
+/** Index of the first line after a game's tag block: the leading run of blank and tag lines. */
+function tagBlockEnd(lines: string[]): number {
+  let tagEnd = 0;
+  while (tagEnd < lines.length && (lines[tagEnd].trim() === '' || PGN_TAG_START.test(lines[tagEnd].trim()))) tagEnd += 1;
+  return tagEnd;
+}
+
+/** A game's tag block as text (pgn-start-position-single-source-plan D1): what the start rule reads its FEN tag from, never move text or comments. */
+export function pgnTagBlock(pgn: string): string {
+  const lines = pgn.split('\n');
+  return lines.slice(0, tagBlockEnd(lines)).join('\n');
+}
+
+/**
+ * Rewrite a game's start tags inside its tag block only (pgn-start-position-single-source-plan D2): the first `FEN` tag's
+ * value becomes `fen`, and the `SetUp` tag reads "1" (its value replaced, or `[SetUp "1"]` inserted right before the FEN
+ * tag — on its own line when the FEN tag starts a line). Move text and comments are never touched. No FEN tag, or no
+ * change, returns the same string.
+ */
+export function rewriteStartTags(pgn: string, fen: string): string {
+  const lines = pgn.split('\n');
+  const tagEnd = tagBlockEnd(lines);
+  const head = lines.slice(0, tagEnd).join('\n');
+  const fenTag = /\[FEN\s+"([^"]*)"\]/.exec(head);
+  if (!fenTag) return pgn;
+  let newHead = head.slice(0, fenTag.index) + fenTag[0].replace(`"${fenTag[1]}"`, `"${fen}"`) + head.slice(fenTag.index + fenTag[0].length);
+  const setUp = /\[SetUp\s+"([^"]*)"\]/.exec(newHead);
+  if (setUp) {
+    if (setUp[1] !== '1') newHead = newHead.slice(0, setUp.index) + setUp[0].replace(`"${setUp[1]}"`, '"1"') + newHead.slice(setUp.index + setUp[0].length);
+  } else {
+    const at = /\[FEN\s+"/.exec(newHead)!.index; // present: the FEN tag was just written
+    const ownLine = at === 0 || newHead[at - 1] === '\n';
+    newHead = `${newHead.slice(0, at)}[SetUp "1"]${ownLine ? '\n' : ''}${newHead.slice(at)}`;
+  }
+  if (newHead === head) return pgn;
+  return tagEnd === lines.length ? newHead : `${newHead}\n${lines.slice(tagEnd).join('\n')}`;
+}
+
 /**
  * Make a PGN readable by the one reader without changing what it means
  * (pgn-check-single-source-plan.md D13). Pure text work on a copy; returns the input itself when
  * nothing changed. The tag block is the leading run of blank and tag lines; the rest is move text.
  *   1. Tag block: `\[` and `\]` become `[` and `]` (PGN allows only `\"` and `\\` in a tag value).
  *   2. Tag block: a `FEN` value is rewritten in place to its six canonical fields, so a fullmove
- *      of 0 reads as 1. No tag is added or moved.
+ *      of 0 reads as 1, and the FEN tag canonical (`canonicalStartFen`) and `[SetUp "1"]` (`rewriteStartTags`)
+ *      are written in the copy, so a FEN tag is never ignored.
  *   3. Move text: each variation holding a null move (`Z0`, `--`) is removed whole, innermost
  *      first, and counted. A null move in the main line removes nothing and sets `mainLineNull`.
  */
 export function normalisePgnForReading(pgn: string): { pgn: string; nullVariations: number; mainLineNull: boolean } {
   const lines = pgn.split('\n');
-  let tagEnd = 0;
-  while (tagEnd < lines.length && (lines[tagEnd].trim() === '' || PGN_TAG_START.test(lines[tagEnd].trim()))) tagEnd += 1;
+  const tagEnd = tagBlockEnd(lines);
 
-  const tagBlock = lines
+  const unescaped = lines
     .slice(0, tagEnd)
     .join('\n')
-    .replace(/\\(\\|\[|\])/g, (escape, char: string) => (char === '\\' ? escape : char))
-    .replace(/\[FEN\s+"([^"]*)"\]/, (tag, value: string) => {
-      const fields = fenFields(value);
-      const canonical = fields ? fenFromFields(fields) : value;
-      return canonical === value ? tag : tag.replace(value, canonical);
-    });
+    .replace(/\\(\\|\[|\])/g, (escape, char: string) => (char === '\\' ? escape : char));
+  const fenTag = /\[FEN\s+"([^"]*)"\]/.exec(unescaped);
+  const tagBlock = fenTag ? rewriteStartTags(unescaped, canonicalStartFen(fenTag[1]) ?? fenTag[1]) : unescaped;
 
   let moves = lines.slice(tagEnd).join('\n');
   const { ranges, mainLineNull } = findNullVariations(moves);

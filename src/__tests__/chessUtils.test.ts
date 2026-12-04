@@ -8,6 +8,8 @@ import {
   withPgnTags,
   moveNumberLabel,
   normalisePgnForReading,
+  pgnTagBlock,
+  rewriteStartTags,
   sanToUci,
   engineMovesFirst,
   START_FEN,
@@ -299,10 +301,15 @@ describe('normalisePgnForReading (pgn-check-single-source-plan.md D13)', () => {
     expect(normalisePgnForReading(pgn).pgn).toBe(pgn);
   });
 
-  test('a FEN with fullmove 0 reads as 1, in place, and no SetUp tag is added', () => {
+  test('a FEN with fullmove 0 reads as 1, and the copy gains [SetUp "1"] (pgn-start-position-single-source-plan D2)', () => {
     const result = normalisePgnForReading(`[FEN "${FEN_0_0}"]\n\n1. Kf4 *`);
-    expect(result.pgn).toBe(`[FEN "${FEN_0_1}"]\n\n1. Kf4 *`);
-    expect(result.pgn).not.toContain('SetUp');
+    expect(result.pgn).toBe(`[SetUp "1"]\n[FEN "${FEN_0_1}"]\n\n1. Kf4 *`);
+  });
+
+  test('a five-field FEN tag is left as written', () => {
+    const five = '8/p4p1p/k7/8/8/4K3/P4P1P/8 w - 0 10';
+    const pgn = `[SetUp "1"]\n[FEN "${five}"]\n\n1. Kf4 *`;
+    expect(normalisePgnForReading(pgn).pgn).toBe(pgn);
   });
 
   test('a FEN sharing a line with SetUp is edited in place', () => {
@@ -377,5 +384,58 @@ describe('moveNumberLabel', () => {
 
   test('an unreadable start FEN is numbered from 1.', () => {
     expect(moveNumberLabel('garbage', 0, false)).toBe('1.');
+  });
+});
+
+describe('pgnTagBlock (pgn-start-position-single-source-plan D1)', () => {
+  test('is the leading blank and tag lines, LF and CRLF', () => {
+    expect(pgnTagBlock('[Event "x"]\n[White "A"]\n\n1. e4 *')).toBe('[Event "x"]\n[White "A"]\n');
+    expect(pgnTagBlock('[Event "x"]\r\n\r\n1. e4 *')).toBe('[Event "x"]\r\n\r');
+  });
+
+  test('a game with no tags has an empty block', () => {
+    expect(pgnTagBlock('1. e4 e5 *')).toBe('');
+  });
+
+  test('a FEN tag inside a move comment is not in it', () => {
+    expect(pgnTagBlock('[Event "x"]\n\n1. e4 { [FEN "8/8/8/8/8/8/8/8 w - - 0 1"] } *')).not.toContain('FEN');
+  });
+
+  test('a one-line SetUp and FEN block is returned whole', () => {
+    const block = '[SetUp "1"][FEN "4k3/8/8/8/8/8/8/4K3 w - - 0 1"]';
+    expect(pgnTagBlock(`${block}\n\n1. Kd2 *`)).toBe(`${block}\n`);
+  });
+});
+
+describe('rewriteStartTags (pgn-start-position-single-source-plan D2)', () => {
+  const OLD = '4k3/8/8/8/8/8/8/4K3 w - - 0 0';
+  const NEW = '4k3/8/8/8/8/8/8/4K3 w - - 0 1';
+
+  test('replaces the FEN value in the tag block only', () => {
+    expect(rewriteStartTags(`[SetUp "1"]\n[FEN "${OLD}"]\n\n1. Kd2 *`, NEW)).toBe(`[SetUp "1"]\n[FEN "${NEW}"]\n\n1. Kd2 *`);
+  });
+
+  test('inserts SetUp on its own line before a FEN that starts a line', () => {
+    expect(rewriteStartTags(`[Event "x"]\n[FEN "${OLD}"]\n\n1. Kd2 *`, NEW)).toBe(`[Event "x"]\n[SetUp "1"]\n[FEN "${NEW}"]\n\n1. Kd2 *`);
+  });
+
+  test('inserts SetUp inline before a FEN that shares a line', () => {
+    expect(rewriteStartTags(`[Event "x"][FEN "${OLD}"]\n\n1. Kd2 *`, NEW)).toBe(`[Event "x"][SetUp "1"][FEN "${NEW}"]\n\n1. Kd2 *`);
+  });
+
+  test('corrects [SetUp "0"]', () => {
+    expect(rewriteStartTags(`[SetUp "0"]\n[FEN "${OLD}"]\n\n1. Kd2 *`, NEW)).toBe(`[SetUp "1"]\n[FEN "${NEW}"]\n\n1. Kd2 *`);
+  });
+
+  test('no FEN tag, or nothing to change, returns the same string', () => {
+    const none = '[Event "x"]\n\n1. e4 *';
+    expect(rewriteStartTags(none, NEW)).toBe(none);
+    const canonical = `[SetUp "1"]\n[FEN "${NEW}"]\n\n1. Kd2 *`;
+    expect(rewriteStartTags(canonical, NEW)).toBe(canonical);
+  });
+
+  test('a FEN-shaped string in move text is untouched', () => {
+    const pgn = `[Event "x"]\n\n1. e4 { [FEN "${OLD}"] } *`;
+    expect(rewriteStartTags(pgn, NEW)).toBe(pgn);
   });
 });

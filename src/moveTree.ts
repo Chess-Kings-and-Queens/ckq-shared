@@ -1,8 +1,9 @@
 import { PgnReader } from '@mliebelt/pgn-reader';
-import { START_FEN, withPgnTags, fenMoveContext, normalisePgnForReading, sanToMove, parsePgnHeader } from './chessUtils';
+import { START_FEN, withPgnTags, fenMoveContext, normalisePgnForReading, sanToMove } from './chessUtils';
 import { ChessGame } from './chessGame';
 import { fenFields, fenFromFields } from './fen';
-import { setPieceAt, placementToMap, squareToFileRank } from './boardEditor';
+import { setPieceAt, squareToFileRank } from './boardEditor';
+import { pgnStartPosition } from './pgnStart';
 
 // ── Move tree ──────────────────────────────────────────────────────────────────
 //
@@ -178,13 +179,13 @@ export interface PositionPuzzle {
 }
 
 /**
- * Read a position-only puzzle. The FEN comes from the [FEN] tag, never from the reader, which rewrites an illegal
+ * Read a position-only puzzle. The FEN comes from `pgnStartPosition` (the tag, canonical, any placement), never from the reader's position, which rewrites an illegal
  * placement. Null for an unreadable PGN, a game with moves, no [FEN] tag, or a FEN whose fields or placement do not parse.
  */
 export function pgnPositionPuzzle(pgn: string): PositionPuzzle | null {
-  const fen = parsePgnHeader(pgn).FEN?.trim();
-  const fields = fen ? fenFields(fen) : null;
-  if (!fen || !fields || placementToMap(fields.placement) === null) return null;
+  const start = pgnStartPosition(pgn);
+  if (!start.ok || !start.fromTag) return null;
+  const fen = start.fen;
   const game = readGame(pgn);
   if (!game || mainLine(game.root).length > 0) return null;
   const squares = [...new Set(game.marks.squares.map((m) => m.slice(1)).filter((sq) => squareToFileRank(sq) !== null))];
