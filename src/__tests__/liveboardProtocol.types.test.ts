@@ -105,6 +105,8 @@ const BAD_CORRECT: QuizMoveResultPayload = { status: 'correct', verdict: 'better
 const BAD_NO_LINE: QuizMoveResultPayload = { status: 'wrong', verdict: 'wrong', message: null, score: 0, totalScore: 0, correctAnswer: null };
 // @ts-expect-error a stale-index rejection always says which index the server expects
 const BAD_STALE: QuizMoveResultPayload = { status: 'rejected', reason: 'stale-index' };
+// @ts-expect-error a continue result always says how many later lines branch from this position
+const BAD_CONTINUE_NO_COUNT: QuizMoveResultPayload = { status: 'continue', ply: 0, opponent: null };
 // @ts-expect-error a bye game has no PvP clocks
 const BAD_BYE: TournamentMyGame = { ...BYE_GAME, clocks: PVP_CLOCKS };
 // @ts-expect-error the PvP clock always carries the server's now
@@ -120,7 +122,7 @@ const BAD_CLIENT_EVENT: keyof LiveboardClientToServerEvents = 'tournament:create
 // @ts-expect-error 'quiz:student-move' goes to the coach only, not in the student map
 const BAD_SERVER_EVENT: keyof LiveboardServerToClientEvents = 'quiz:student-move';
 void [
-  BAD_CORRECT, BAD_NO_LINE, BAD_STALE, BAD_BYE, BAD_CLOCKS, BAD_STARTED_NO_CLOCKS, BAD_ROUND_STARTED_NO_CLOCKS,
+  BAD_CORRECT, BAD_NO_LINE, BAD_STALE, BAD_CONTINUE_NO_COUNT, BAD_BYE, BAD_CLOCKS, BAD_STARTED_NO_CLOCKS, BAD_ROUND_STARTED_NO_CLOCKS,
   BAD_GAME_CLOCKS_ENTRY, BAD_CLIENT_EVENT, BAD_SERVER_EVENT,
 ];
 
@@ -189,8 +191,13 @@ describe('liveboard protocol narrowing', () => {
     const next = (r: QuizMoveResultPayload) =>
       r.status === 'rejected' || r.status === 'continue' || r.status === 'checking' || r.status === 'retry' ? null : r.nextLine?.index ?? null;
     expect(next(LINE_ONE_RESULT)).toBe(1);
-    expect(next({ status: 'continue', ply: 0, opponent: null })).toBeNull();
+    expect(next({ status: 'continue', ply: 0, opponent: null, moreLinesHere: 0 })).toBeNull();
     expect(next({ status: 'rejected', reason: 'stale-index', expectedIndex: 2 })).toBeNull();
+  });
+
+  test('a continue result carries the count of later lines that branch from this position', () => {
+    const result: QuizMoveResultPayload = { status: 'continue', ply: 1, opponent: null, moreLinesHere: 2 };
+    expect(result.status === 'continue' ? result.moreLinesHere : -1).toBe(2);
   });
 
   test('a retry result is in the quiz move result union', () => {

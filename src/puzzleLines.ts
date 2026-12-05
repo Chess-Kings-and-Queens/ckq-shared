@@ -100,3 +100,11 @@ export function groupLinesByGame(lines: ReadonlyArray<{ game: number }>): Array<
 export const BRANCH_INTRO_HOLD_MS = 600;
 /** …and how long after that move lands before the student may move (covers the board's 200 ms move animation). */
 export const BRANCH_INTRO_SETTLE_MS = 500;
+
+/** The student's note at a position later lines come back to (liveboard-quiz-setup-guards D9); null when `count` is 0. One string for the web and the app. */
+export function moreLinesHereNote(count: number): string | null {
+  if (!Number.isInteger(count) || count <= 0) return null;
+  return count === 1
+    ? "There's another reply to answer in this position. Finish this line and you'll come back here for it."
+    : `There are ${count} more replies to answer in this position. Finish this line and you'll come back here for them.`;
+}
