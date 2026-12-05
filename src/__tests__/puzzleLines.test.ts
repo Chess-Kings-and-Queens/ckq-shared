@@ -1,5 +1,5 @@
 import { pgnPuzzleText } from '../moveTree';
-import { BRANCH_INTRO_HOLD_MS, BRANCH_INTRO_SETTLE_MS, expandOpponentVariations, groupLinesByGame, puzzleLineProgress } from '../puzzleLines';
+import { BRANCH_INTRO_HOLD_MS, BRANCH_INTRO_SETTLE_MS, expandOpponentVariations, groupLinesByGame, moreLinesHereNote, puzzleLineProgress } from '../puzzleLines';
 import { QuizEvaluator } from '../quizEvaluator';
 import type { HomeworkPuzzleLine } from '../types/homework';
 
@@ -158,5 +158,21 @@ describe('puzzle text on rebuilt lines (beginner-puzzle-kinds-plan D18)', () => 
     expect(lines).toHaveLength(2);
     expect(pgnPuzzleText(lines[0].pgn)).toEqual({ prompt: 'Which pawn move opens the game?', explanation: 'Main line ending.' });
     expect(pgnPuzzleText(lines[1].pgn)).toEqual({ prompt: null, explanation: null });
+  });
+});
+
+describe('moreLinesHereNote (liveboard-quiz-setup-guards D9)', () => {
+  test('no later lines, a negative count or a fraction gives no note', () => {
+    expect(moreLinesHereNote(0)).toBeNull();
+    expect(moreLinesHereNote(-1)).toBeNull();
+    expect(moreLinesHereNote(1.5)).toBeNull();
+  });
+
+  test('one later line is the singular note', () => {
+    expect(moreLinesHereNote(1)).toBe("There's another reply to answer in this position. Finish this line and you'll come back here for it.");
+  });
+
+  test('several later lines name the count', () => {
+    expect(moreLinesHereNote(3)).toContain('3 more replies');
   });
 });

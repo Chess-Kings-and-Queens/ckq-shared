@@ -630,13 +630,14 @@ export interface QuizStudentRetryPayload { userId: string; line: number; attempt
 /**
  * quiz:move-result, to the mover only: sessionRoom.js:4820-4864 (rejected, continue, checking), :960 (terminal).
  * Narrow on `status`. In 'continue', `ply` is the index of the last ply the server stored and `opponent`
- * is null when the student plays both sides.
+ * is null when the student plays both sides. `moreLinesHere` counts the round's later lines that start from the
+ * position the server just replied from (0 when none, always 0 under both sides).
  */
 export type QuizMoveResultPayload =
   | { status: 'rejected'; reason: 'stale-index'; expectedIndex: number }
   | QuizMoveRetry
   | { status: 'rejected'; reason: Exclude<QuizMoveRejectReason, 'stale-index'> }
-  | { status: 'continue'; ply: number; opponent: QuizOpponentMove | null }
+  | { status: 'continue'; ply: number; opponent: QuizOpponentMove | null; moreLinesHere: number }
   | { status: 'checking' }
   | QuizMoveTerminalResult;
 
