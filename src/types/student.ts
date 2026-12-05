@@ -140,6 +140,7 @@ export interface AdvancementReadiness {
   progressPct: number;
   isReadyToAdvance: boolean;
   levelUpScore: LevelUpScore | null;
+  card: ProgressCardDisplay | null;
 }
 
 export type LevelPathway = 'group' | 'private' | 'rating';
@@ -180,9 +181,54 @@ export interface LevelJourney {
   nextLevel: LevelJourneyLevel | null;
 }
 
+/** Viewer voice of a progress card; chosen by the backend from the caller (ADR frontend-005 2026-12 amendment). */
+export type ProgressCardViewer = 'student' | 'parent' | 'staff';
+export type ProgressPathLevelState = 'done' | 'current' | 'ahead';
+export type ProgressNextStepKind =
+  | 'mission' | 'mission_first' | 'homework_coverage' | 'homework_score'
+  | 'attendance' | 'tournament_rated' | 'tournament_online' | 'uscf';
+
+export interface ProgressCardGate {
+  key: LevelUpMetricKey;
+  label: string;
+  valueText: string;
+  met: boolean;
+  /** Bar fill, integer 0–100, built by the backend. */
+  barPct: number;
+}
+
+export interface ProgressCardAction { label: string; href: string; }
+
+export interface ProgressNextStep {
+  kind: ProgressNextStepKind;
+  metricKey: LevelUpMetricKey;
+  title: string;
+  text: string;
+  /** Only for the student viewer; null for parent and staff. */
+  action: ProgressCardAction | null;
+}
+
+export interface ProgressCardDisplay {
+  viewer: ProgressCardViewer;
+  eyebrow: string;
+  headline: string;
+  score: { value: string; target: string; ariaLabel: string };
+  ready: boolean;
+  path: {
+    levels: Array<{ id: string; name: string; state: ProgressPathLevelState }>;
+    /** Fill of the segment after the current level, integer 0–100. */
+    pathFillPct: number;
+    ariaLabel: string;
+  };
+  gatesTitle: string;
+  gates: ProgressCardGate[];
+  nextStep: ProgressNextStep | null;
+}
+
 /** GET /student-activity/streak — studentActivity.service.js getActivityStreak. */
 export interface StreakResponse {
   currentStreak: number;
+  uscfRating: number | null;
 }
 
 /** GET /student-activity/badge-counts — studentActivity.service.js getBadgeCounts. */

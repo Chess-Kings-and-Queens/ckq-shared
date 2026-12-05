@@ -1,7 +1,12 @@
 import type {
+  AdvancementReadiness,
   NextSession,
   PortalMakeupClass,
   PortalStudent,
+  ProgressCardDisplay,
+  ProgressCardGate,
+  ProgressCardViewer,
+  StreakResponse,
   StudentClass,
   StudentClassNext,
   SubscriptionCalculation,
@@ -222,5 +227,99 @@ describe('PortalStudent.classes', () => {
     // @ts-expect-error classes is required on PortalStudent
     const missing: PortalStudent = { ...base };
     expect(missing).toBeDefined();
+  });
+});
+
+describe('ProgressCardDisplay', () => {
+  const makeCard = (viewer: ProgressCardViewer, withStep: boolean): ProgressCardDisplay => ({
+    viewer,
+    eyebrow: 'Pawn 1',
+    headline: viewer === 'student' ? 'You are 3 steps from Pawn 2' : 'Sam is 3 steps from Pawn 2',
+    score: { value: '62', target: '/ 80', ariaLabel: 'Level Up Score 62 of 80' },
+    ready: false,
+    path: {
+      levels: [
+        { id: 'l0', name: 'Pawn 0', state: 'done' },
+        { id: 'l1', name: 'Pawn 1', state: 'current' },
+        { id: 'l2', name: 'Pawn 2', state: 'ahead' },
+      ],
+      pathFillPct: 40,
+      ariaLabel: 'Level 2 of 3',
+    },
+    gatesTitle: '0 of 1 gate met',
+    gates: [{ key: 'missions', label: 'Missions', valueText: '4 of 10', met: false, barPct: 40 }],
+    nextStep: withStep
+      ? {
+          kind: 'mission',
+          metricKey: 'missions',
+          title: viewer === 'student' ? 'Your next step' : 'How you can help',
+          text: 'Win 2 more missions',
+          action: viewer === 'student' ? { label: 'Start a mission', href: '/portal/missions' } : null,
+        }
+      : null,
+  });
+
+  test.each(['student', 'parent', 'staff'] as const)('a card for the %s viewer is assignable', (viewer) => {
+    const card = makeCard(viewer, true);
+    expect(card.viewer).toBe(viewer);
+    expect(card.nextStep?.action === null).toBe(viewer !== 'student');
+  });
+
+  test('nextStep may be null', () => {
+    expect(makeCard('student', false).nextStep).toBeNull();
+  });
+
+  test('a gate without barPct and a viewer of coach do not compile', () => {
+    // @ts-expect-error barPct is required on a gate
+    const gate: ProgressCardGate = { key: 'missions', label: 'Missions', valueText: '4 of 10', met: false };
+    // @ts-expect-error 'coach' is not a ProgressCardViewer
+    const viewer: ProgressCardViewer = 'coach';
+    expect(gate).toBeDefined();
+    expect(viewer).toBe('coach');
+  });
+});
+
+describe('AdvancementReadiness.card', () => {
+  const base: Omit<AdvancementReadiness, 'card'> = {
+    criteria: {
+      attendance: { attended: 1, total: 2, pct: 50, threshold: 80, met: false, applicable: true },
+      hwCoverage: { completed: 1, total: 2, pct: 50, threshold: 80, met: false, applicable: true },
+      hwScore: { avg: null, threshold: 70, met: null, applicable: true },
+      missions: { succeeded: 1, total: 2, pct: 50, threshold: 80, met: false, applicable: true },
+      uscf: { currentRating: null, goal: null, pct: null, met: null, applicable: false },
+      wbCompletion: { completed: 0, total: 0, pct: 0, met: null, required: false },
+      wbScore: { avg: null, threshold: 70, met: null, required: false },
+    },
+    metCount: 0,
+    totalRequirements: 4,
+    progressPct: 0,
+    isReadyToAdvance: false,
+    levelUpScore: null,
+  };
+
+  test('card may be null', () => {
+    const readiness: AdvancementReadiness = { ...base, card: null };
+    expect(readiness.card).toBeNull();
+  });
+
+  test('a literal without card does not compile', () => {
+    // @ts-expect-error card is required on AdvancementReadiness
+    const readiness: AdvancementReadiness = { ...base };
+    expect(readiness).toBeDefined();
+  });
+});
+
+describe('StreakResponse', () => {
+  test('uscfRating is a number or null', () => {
+    const rated: StreakResponse = { currentStreak: 3, uscfRating: 812 };
+    const unrated: StreakResponse = { currentStreak: 0, uscfRating: null };
+    expect(rated.uscfRating).toBe(812);
+    expect(unrated.uscfRating).toBeNull();
+  });
+
+  test('a literal without uscfRating does not compile', () => {
+    // @ts-expect-error uscfRating is required on StreakResponse
+    const streak: StreakResponse = { currentStreak: 1 };
+    expect(streak).toBeDefined();
   });
 });

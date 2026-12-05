@@ -141,12 +141,18 @@ export interface TrailView {
   computedAt: string | null;
 }
 
+export interface TrailSummaryLine {
+  text: string;
+  link: { label: string; href: string };
+}
+
 export interface TrailSummary {
   season: TrailSeason;
   cohort: TrailCohort | null;
   config: TrailConfig;
   me: TrailMe | null;
   neighbours: TrailClimber[];
+  line: TrailSummaryLine | null;
 }
 
 export interface CoachTrailCohort {
