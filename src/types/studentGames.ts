@@ -76,9 +76,21 @@ export interface GameTimelineRow {
   tournamentId: string | null;
 }
 
+/** One event in a student's games, for the My Games event filter (GET /student-games/timeline?withEvents=true). */
+export interface GameTimelineEvent {
+  /** The event name as written on its most recent game. */
+  name: string;
+  /** Games in this event across the requested sources. */
+  count: number;
+  /** ISO instant of the event's most recent game; null when no game has a date. */
+  lastPlayedAt: string | null;
+}
+
 export interface GameTimelineResult {
   rows: GameTimelineRow[];
   total: number;
   page: number;
   limit: number;
+  /** Present only when the request sent withEvents=true: most recent event first. */
+  events?: GameTimelineEvent[];
 }
