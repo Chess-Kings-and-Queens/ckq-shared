@@ -506,6 +506,8 @@ export interface BoardMovedPayload {
   to: string;
   fen: string;
   shapes: LiveboardWireShapes;
+  /** The cursor after this event, as child indexes from the root of the shared game. Absent from a sender that does not hold a game, and from older clients. */
+  path?: number[];
 }
 
 /** board:set, sessionRoom.js:3260 (room-wide, the sender included). */
@@ -513,6 +515,8 @@ export interface BoardSetPayload {
   fen: string;
   shapes: LiveboardWireShapes;
   materialId: string | null;
+  /** The cursor after this event, as child indexes from the root of the shared game. Absent from a sender that does not hold a game, and from older clients. */
+  path?: number[];
 }
 
 /** shapes:updated, sessionRoom.js:3271 (room-wide, the sender included). */
@@ -522,6 +526,9 @@ export interface ShapesUpdatedPayload {
 
 /** board:game, both directions: received from sessionRoom.js:3283 (everyone but the sender), sent to the handler at :3275. */
 export type BoardGamePayload = LiveboardBoardGame;
+
+/** board:game-get ack: the room's game and cursor, or null when none is shown. */
+export interface BoardGameGetAck { boardGame: LiveboardBoardGame | null }
 
 /** orientation:updated, sessionRoom.js:3295 (relayed unvalidated from the coach). */
 export interface OrientationUpdatedPayload {
@@ -889,12 +896,16 @@ export interface BoardMovePayload {
   /** Position after the move. */
   fen: string;
   shapes?: LiveboardWireShapes;
+  /** The cursor after this event, as child indexes from the root of the shared game. Absent from a sender that does not hold a game, and from older clients. */
+  path?: number[];
 }
 
 /** board:set as a controlling student sends it, sessionRoom.js:3248. Same gate as board:move. The server ignores `materialId` from a student. */
 export interface BoardSetRequestPayload {
   fen: string;
   shapes?: LiveboardWireShapes;
+  /** The cursor after this event, as child indexes from the root of the shared game. Absent from a sender that does not hold a game, and from older clients. */
+  path?: number[];
 }
 
 /** shapes:update, sessionRoom.js:3265. Same gate as board:move; at most 64 shapes. */
@@ -1102,7 +1113,7 @@ export interface LiveboardServerToClientEvents {
   'tournament:error': (payload: TournamentErrorPayload) => void;
 }
 
-/** Every event a student socket may send. board:move, board:set, shapes:update and board:game are accepted only while the student holds board control. */
+/** Every event a student socket may send. board:move, board:set, shapes:update and board:game are accepted only while the student holds board control. board:game-get is accepted from any socket in the room. */
 export interface LiveboardClientToServerEvents {
   'time:ping': (payload: TimePingPayload) => void;
   'session:join': (payload: SessionJoinPayload, ack: (res: SessionJoinAck) => void) => void;
@@ -1110,6 +1121,7 @@ export interface LiveboardClientToServerEvents {
   'board:set': (payload: BoardSetRequestPayload) => void;
   'shapes:update': (payload: ShapesUpdatePayload) => void;
   'board:game': (payload: BoardGamePayload) => void;
+  'board:game-get': (payload: LiveboardEmptyPayload, ack: (res: BoardGameGetAck) => void) => void;
   'quiz:move': (payload: QuizMovePayload) => void;
   'participant:history': (payload: ParticipantHistoryPayload, ack: (res: ParticipantHistoryAck) => void) => void;
   'mission:move': (payload: MissionMovePayload, ack: (res: MissionMoveAck) => void) => void;

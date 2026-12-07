@@ -2,6 +2,11 @@
 // checked by `npm run typecheck` (tsc --noEmit), which covers this file: ts-jest only transpiles
 // here (tsconfig `isolatedModules`). Jest runs the narrowing and event-list assertions.
 import type {
+  BoardGameGetAck,
+  BoardMovedPayload,
+  BoardMovePayload,
+  BoardSetPayload,
+  BoardSetRequestPayload,
   LiveboardClientToServerEvents,
   LiveboardServerToClientEvents,
   MissionMoveAck,
@@ -147,7 +152,7 @@ const SERVER_EVENTS = {
 } satisfies Record<keyof LiveboardServerToClientEvents, true>;
 
 const CLIENT_EVENTS = {
-  'time:ping': true, 'session:join': true, 'board:move': true, 'board:set': true, 'shapes:update': true, 'board:game': true,
+  'time:ping': true, 'session:join': true, 'board:move': true, 'board:set': true, 'shapes:update': true, 'board:game': true, 'board:game-get': true,
   'quiz:move': true, 'participant:history': true, 'mission:move': true, 'mission:complete': true, 'mission:retry-started': true,
   'tournament:game-move': true, 'tournament:game-resign': true, 'tournament:game-draw-offer': true,
   'tournament:game-draw-accept': true, 'tournament:game-draw-decline': true, 'tournament:game-complete': true,
@@ -159,8 +164,8 @@ describe('liveboard protocol event maps', () => {
     expect(Object.keys(SERVER_EVENTS)).toHaveLength(45);
   });
 
-  test('the client-to-server map lists the 18 events a student socket may send', () => {
-    expect(Object.keys(CLIENT_EVENTS)).toHaveLength(18);
+  test('the client-to-server map lists the 19 events a student socket may send', () => {
+    expect(Object.keys(CLIENT_EVENTS)).toHaveLength(19);
   });
 
   test('the board-control events and the two newer student events are in the client map', () => {
@@ -247,6 +252,52 @@ describe('liveboard protocol narrowing', () => {
     expect(SYNC.boardGame?.path).toEqual([0]);
     expect(SYNC.tournament?.myGame?.gameId).toBe('g1');
     expect(SYNC.tournamentGames.g1.clocks).toBeNull();
+  });
+});
+
+describe('board step paths', () => {
+  test('each step and move payload compiles with and without a path', () => {
+    const withPath = [
+      { fen: AFTER_E4, shapes: [] } satisfies BoardSetRequestPayload,
+      { fen: AFTER_E4, shapes: [], path: [0] } satisfies BoardSetRequestPayload,
+    ];
+    const moves: BoardMovePayload[] = [
+      { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4 },
+      { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4, path: [0] },
+    ];
+    const sets: BoardSetPayload[] = [
+      { fen: AFTER_E4, shapes: [], materialId: null },
+      { fen: AFTER_E4, shapes: [], materialId: null, path: [0, 1] },
+    ];
+    const moved: BoardMovedPayload[] = [
+      { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4, shapes: [] },
+      { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4, shapes: [], path: [0] },
+    ];
+    expect([withPath, moves, sets, moved].map((l) => l.map((p) => p.path))).toEqual([
+      [undefined, [0]], [undefined, [0]], [undefined, [0, 1]], [undefined, [0]],
+    ]);
+  });
+
+  test('a path of strings is refused', () => {
+    // @ts-expect-error path is child indexes, not strings
+    const bad: BoardSetRequestPayload = { fen: AFTER_E4, path: ['0'] };
+    // @ts-expect-error path is child indexes, not strings
+    const badMove: BoardMovePayload = { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4, path: ['0'] };
+    // @ts-expect-error path is child indexes, not strings
+    const badSet: BoardSetPayload = { fen: AFTER_E4, shapes: [], materialId: null, path: ['0'] };
+    // @ts-expect-error path is child indexes, not strings
+    const badMoved: BoardMovedPayload = { san: 'e4', from: 'e2', to: 'e4', fen: AFTER_E4, shapes: [], path: ['0'] };
+    expect([bad.fen, badMove.fen, badSet.fen, badMoved.fen]).toEqual([AFTER_E4, AFTER_E4, AFTER_E4, AFTER_E4]);
+  });
+
+  test('a board:game-get handler takes an ack of the room game or null', () => {
+    const handler: LiveboardClientToServerEvents['board:game-get'] = (_payload, ack) => {
+      ack({ boardGame: { pgn: '1. e4 *', path: [0] } });
+      ack({ boardGame: null });
+    };
+    const acks: BoardGameGetAck[] = [];
+    handler({}, (res) => acks.push(res));
+    expect(acks).toEqual([{ boardGame: { pgn: '1. e4 *', path: [0] } }, { boardGame: null }]);
   });
 });
 
