@@ -1,4 +1,4 @@
-import { createRoot, buildTreeFromPgn, movePieceInFen, parsePgnTree, mainLine, treeToPgn, subtreePgn, addVariation, hasAnnotations, clearNodeAnnotations, clearAllAnnotations, nagSymbol, nagKind, formatGameClock, formatNodeEval, pgnPuzzleText, pgnPositionPuzzle, type MoveNode } from '../moveTree';
+import { createRoot, buildTreeFromPgn, movePieceInFen, parsePgnTree, mainLine, treeToPgn, subtreePgn, addVariation, hasAnnotations, clearNodeAnnotations, clearAllAnnotations, MOVE_SYMBOL_NAGS, MOVE_COMMENT_MAX_LENGTH, moveSymbolOf, setMoveSymbol, cleanMoveComment, setMoveComment, nagSymbol, nagKind, formatGameClock, formatNodeEval, pgnPuzzleText, pgnPositionPuzzle, type MoveNode } from '../moveTree';
 import { START_FEN } from '../chessUtils';
 
 describe('createRoot', () => {
@@ -669,6 +669,144 @@ describe('annotation helpers', () => {
     expect(formatNodeEval(node({ evalMate: -2 }))).toBe('#−2');
     expect(formatNodeEval(node({}))).toBeNull();
     expect(formatNodeEval(node({ evalCp: 50, evalMate: 4 }))).toBe('#4');
+  });
+});
+
+describe('move symbol and comment setters', () => {
+  const load = (pgn: string): MoveNode => {
+    const root = parsePgnTree(pgn);
+    if (!root) throw new Error('fixture PGN did not parse');
+    return root;
+  };
+
+  describe('setMoveSymbol and moveSymbolOf', () => {
+    test('sets [1] on a clean move', () => {
+      const e4 = load('1. e4 e5 *').children[0];
+      expect(setMoveSymbol(e4, 1)).toBe(true);
+      expect(e4.nags).toEqual([1]);
+      expect(moveSymbolOf(e4)).toBe(1);
+    });
+
+    test('replaces ? with !!', () => {
+      const e4 = load('1. e4 $2 e5 *').children[0];
+      expect(setMoveSymbol(e4, 3)).toBe(true);
+      expect(e4.nags).toEqual([3]);
+    });
+
+    test('keeps a position symbol after the move symbol', () => {
+      const e4 = load('1. e4 $14 $2 e5 *').children[0];
+      expect(e4.nags).toEqual([14, 2]);
+      expect(setMoveSymbol(e4, 1)).toBe(true);
+      expect(e4.nags).toEqual([1, 14]);
+    });
+
+    test('null removes only the move symbol and deletes nags when empty', () => {
+      const withBoth = load('1. e4 $1 $14 e5 *').children[0];
+      expect(setMoveSymbol(withBoth, null)).toBe(true);
+      expect(withBoth.nags).toEqual([14]);
+      const only = load('1. e4 $1 e5 *').children[0];
+      expect(setMoveSymbol(only, null)).toBe(true);
+      expect(only).not.toHaveProperty('nags');
+    });
+
+    test('the same symbol again returns false and changes nothing', () => {
+      const e4 = load('1. e4 $1 e5 *').children[0];
+      expect(setMoveSymbol(e4, 1)).toBe(false);
+      expect(e4.nags).toEqual([1]);
+      expect(setMoveSymbol(load('1. e4 e5 *').children[0], null)).toBe(false);
+    });
+
+    test('the root returns false', () => {
+      const root = load('1. e4 e5 *');
+      expect(setMoveSymbol(root, 1)).toBe(false);
+      expect(root).not.toHaveProperty('nags');
+    });
+
+    test('two move symbols read from a PGN collapse to the one chosen', () => {
+      const e4 = load('1. e4 $2 $4 e5 *').children[0];
+      expect(e4.nags).toEqual([2, 4]);
+      expect(setMoveSymbol(e4, 5)).toBe(true);
+      expect(e4.nags).toEqual([5]);
+    });
+
+    test('clock and evaluation fields are untouched', () => {
+      const e4 = load('1. e4 { [%clk 0:10:00] [%eval 0.30] } e5 *').children[0];
+      expect(setMoveSymbol(e4, 1)).toBe(true);
+      expect(e4.clockSec).toBe(600);
+      expect(e4.evalCp).toBe(30);
+    });
+
+    test('moveSymbolOf is null with only a position symbol and returns the first of the six', () => {
+      expect(moveSymbolOf(load('1. e4 $14 e5 *').children[0])).toBeNull();
+      expect(moveSymbolOf(load('1. e4 e5 *').children[0])).toBeNull();
+      expect(moveSymbolOf(load('1. e4 $14 $4 $2 e5 *').children[0])).toBe(4);
+    });
+  });
+
+  describe('cleanMoveComment', () => {
+    test.each([
+      ['plain text kept', 'plain text kept'],
+      ['a\n  b', 'a b'],
+      ['x [%clk 0:01:00] y', 'x y'],
+      ['open [%clk oops', 'open clk oops'],
+      ['{a}', 'a'],
+      ['a ] b [ c', 'a ] b [ c'],
+    ])('cleans %j to %j', (input, expected) => expect(cleanMoveComment(input)).toBe(expected));
+  });
+
+  describe('setMoveComment', () => {
+    test('sets, replaces and removes with empty text', () => {
+      const e4 = load('1. e4 e5 *').children[0];
+      expect(setMoveComment(e4, 'first')).toBe(true);
+      expect(e4.comment).toBe('first');
+      expect(setMoveComment(e4, '  second\nline ')).toBe(true);
+      expect(e4.comment).toBe('second line');
+      expect(setMoveComment(e4, '   ')).toBe(true);
+      expect(e4).not.toHaveProperty('comment');
+    });
+
+    test('the same text returns false', () => {
+      const e4 = load('1. e4 { same } e5 *').children[0];
+      expect(setMoveComment(e4, ' same ')).toBe(false);
+      expect(setMoveComment(load('1. e4 e5 *').children[0], '')).toBe(false);
+    });
+
+    test('501 characters is refused and the node is untouched; exactly 500 is accepted', () => {
+      const e4 = load('1. e4 { keep } e5 *').children[0];
+      expect(setMoveComment(e4, 'a'.repeat(MOVE_COMMENT_MAX_LENGTH + 1))).toBe(false);
+      expect(e4.comment).toBe('keep');
+      expect(setMoveComment(e4, 'a'.repeat(MOVE_COMMENT_MAX_LENGTH))).toBe(true);
+      expect(e4.comment).toHaveLength(MOVE_COMMENT_MAX_LENGTH);
+    });
+
+    test('the root returns false', () => {
+      const root = load('1. e4 e5 *');
+      expect(setMoveComment(root, 'x')).toBe(false);
+      expect(root).not.toHaveProperty('comment');
+    });
+
+    test.each([
+      'plain text',
+      'a\n  b',
+      'x [%clk 0:01:00] y',
+      'open [%clk oops',
+      '{a}',
+      'a ] b [ c',
+      'quote " and ; and $1',
+    ])('round trip through the PGN writer and reader keeps %j', (input) => {
+      const root = load('1. e4 e5 *');
+      setMoveComment(root.children[0], input);
+      const written = treeToPgn(root, { comments: true });
+      const reread = parsePgnTree(written);
+      expect(reread).not.toBeNull();
+      expect(reread?.children[0].comment).toBe(cleanMoveComment(input) || undefined);
+      expect(reread && treeToPgn(reread, { comments: true })).toBe(written);
+    });
+  });
+
+  test('MOVE_SYMBOL_NAGS is 1 to 6 and each has a display symbol', () => {
+    expect([...MOVE_SYMBOL_NAGS]).toEqual([1, 2, 3, 4, 5, 6]);
+    for (const code of MOVE_SYMBOL_NAGS) expect(nagSymbol(code)).not.toBeNull();
   });
 });
 
