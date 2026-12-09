@@ -330,6 +330,66 @@ export function clearAllAnnotations(root: MoveNode): number {
   return changed;
 }
 
+/** The move symbols a person can put on a move, in menu order: ! ? !! ?? !? ?! */
+export const MOVE_SYMBOL_NAGS = [1, 2, 3, 4, 5, 6] as const;
+export type MoveSymbolNag = (typeof MOVE_SYMBOL_NAGS)[number];
+
+/** The longest comment a person can write after a move, counted after `cleanMoveComment`. */
+export const MOVE_COMMENT_MAX_LENGTH = 500;
+
+function isMoveSymbolNag(code: number): code is MoveSymbolNag {
+  return (MOVE_SYMBOL_NAGS as readonly number[]).includes(code);
+}
+
+/** The node's move symbol (the first of its NAGs that is one of the six), or null. */
+export function moveSymbolOf(node: MoveNode): MoveSymbolNag | null {
+  return node.nags?.find(isMoveSymbolNag) ?? null;
+}
+
+/**
+ * Put one move symbol on a move, or remove it with `null`. A move has at most one: the new one
+ * replaces any of the six already there and is written first; other NAGs (position symbols) are kept.
+ * No-op on the root. Returns whether the node changed.
+ */
+export function setMoveSymbol(node: MoveNode, code: MoveSymbolNag | null): boolean {
+  if (!node.parent) return false;
+  const before = node.nags ?? [];
+  const others = before.filter((n) => !isMoveSymbolNag(n));
+  const next = code === null ? others : [code, ...others];
+  if (next.length === before.length && next.every((n, i) => n === before[i])) return false;
+  if (next.length) node.nags = next;
+  else delete node.nags;
+  return true;
+}
+
+/**
+ * Typed comment text as it is stored: PGN commands (`[%clk …]`, a stray `[%`) and braces removed,
+ * every run of whitespace one space, trimmed. A stray `[%` would make the whole PGN unreadable.
+ */
+export function cleanMoveComment(text: string): string {
+  return text
+    .replace(/\[%[^\]]*\]/g, ' ')
+    .replace(/\[%/g, ' ')
+    .replace(/[{}]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Set the comment after a move from typed text (cleaned by `cleanMoveComment`); empty text removes it.
+ * No-op on the root and when the cleaned text is longer than `MOVE_COMMENT_MAX_LENGTH`.
+ * Returns whether the node changed.
+ */
+export function setMoveComment(node: MoveNode, text: string): boolean {
+  if (!node.parent) return false;
+  const clean = cleanMoveComment(text);
+  if (clean.length > MOVE_COMMENT_MAX_LENGTH) return false;
+  if (clean === (node.comment ?? '')) return false;
+  if (clean) node.comment = clean;
+  else delete node.comment;
+  return true;
+}
+
 const NAG_SYMBOLS: Record<number, string> = {
   1: '!', 2: '?', 3: '!!', 4: '??', 5: '!?', 6: '?!', 7: '□', 10: '=', 13: '∞', 14: '⩲', 15: '⩱',
   16: '±', 17: '∓', 18: '+−', 19: '−+', 22: '⨀', 23: '⨀', 32: '⟳', 33: '⟳', 36: '→', 37: '→',
