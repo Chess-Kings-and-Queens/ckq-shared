@@ -184,6 +184,19 @@ const NEW_RUNTIME_EXPORTS = [
   'classifyMoveAck',
   'isGoneMoveAckError',
   'MOVE_ACK_GONE_ERRORS',
+  // puzzleOutcome.ts
+  'answerOutcomeOf',
+  'pickOutcomeOf',
+  'boardOutcomeOf',
+  'nextPuzzleLabel',
+  // puzzleStatus.ts
+  'PUZZLE_STATUS',
+  'attemptsLeftText',
+  'clickFoundText',
+  'clickMissingText',
+  'choicePickedText',
+  'choiceAnswerTitle',
+  'arrowAnswerTitle',
 ] as const;
 
 describe('package root exports (v0.36.0)', () => {
