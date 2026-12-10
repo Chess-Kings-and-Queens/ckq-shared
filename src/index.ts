@@ -25,6 +25,8 @@ export * from './missionClock';
 export * from './lagComp';
 export * from './missionReplay';
 export * from './homeworkSession';
+export * from './puzzleOutcome';
+export * from './puzzleStatus';
 export * from './puzzleAttemptReducer';
 
 export * from './types/homework';
