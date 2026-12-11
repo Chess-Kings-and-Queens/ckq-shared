@@ -228,15 +228,39 @@ export function formatTimeInTZ(
  * instant — for values the backend stores as time-of-day only.
  */
 export function formatClockTime(hhmm: string | null | undefined): string {
-  if (!hhmm) return "—";
-  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
-  if (!m) return "—";
-  const h = Number(m[1]);
-  const minutes = m[2];
-  if (h > 23 || Number(minutes) > 59) return "—";
+  const total = clockMinutes(hhmm);
+  if (total === null) return "—";
+  const h = Math.floor(total / 60);
+  const minutes = String(total % 60).padStart(2, "0");
   const suffix = h >= 12 ? "PM" : "AM";
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${minutes} ${suffix}`;
+}
+
+/**
+ * A bare "H:mm"/"HH:mm" clock string (24-hour, as an <input type="time"> reports it) → minutes after midnight.
+ * null for "", null/undefined, any other shape, an hour above 23 or a minute above 59. The one clock-time parser.
+ */
+export function clockMinutes(hhmm: string | null | undefined): number | null {
+  if (!hhmm) return null;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  return h > 23 || min > 59 ? null : h * 60 + min;
+}
+
+/** Minutes after midnight (0–1439) → "HH:mm". Values outside the day wrap (1440 → "00:00"); callers guard the day boundary. */
+export function clockTime(minutes: number): string {
+  const day = ((Math.round(minutes) % 1440) + 1440) % 1440;
+  return `${String(Math.floor(day / 60)).padStart(2, "0")}:${String(day % 60).padStart(2, "0")}`;
+}
+
+/** Minutes from start to end, both clock strings; null when either is unfinished or end is not after start. */
+export function minutesBetweenClockTimes(start: string | null | undefined, end: string | null | undefined): number | null {
+  const a = clockMinutes(start);
+  const b = clockMinutes(end);
+  return a === null || b === null || b <= a ? null : b - a;
 }
 
 /**

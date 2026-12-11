@@ -197,6 +197,10 @@ const NEW_RUNTIME_EXPORTS = [
   'choicePickedText',
   'choiceAnswerTitle',
   'arrowAnswerTitle',
+  // dates.ts
+  'clockMinutes',
+  'clockTime',
+  'minutesBetweenClockTimes',
 ] as const;
 
 describe('package root exports (v0.36.0)', () => {

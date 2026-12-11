@@ -10,6 +10,9 @@ import {
   isDatePastET,
   stepDateStr,
   formatClockTime,
+  clockMinutes,
+  clockTime,
+  minutesBetweenClockTimes,
   toFormDateInTz,
   toFormDateUTC,
 } from "../dates";
@@ -331,8 +334,58 @@ describe("formatClockTime", () => {
     expect(formatClockTime(input)).toBe(expected);
   });
 
-  it.each([[null], [undefined], [""], ["25:00"], ["abc"]])("returns an em dash for %p", (input) => {
+  it.each([[null], [undefined], [""], ["25:00"], ["24:00"], ["abc"]])("returns an em dash for %p", (input) => {
     expect(formatClockTime(input)).toBe("—");
+  });
+});
+
+describe("clockMinutes", () => {
+  it.each([
+    ["00:00", 0],
+    ["17:30", 1050],
+    ["7:30", 450],
+    [" 17:30 ", 1050],
+    ["23:59", 1439],
+  ])("parses %p as %p", (input, expected) => {
+    expect(clockMinutes(input)).toBe(expected);
+  });
+
+  it.each([["24:00"], ["12:60"], [""], [null], [undefined], ["1730"], ["17:30:00"]])("returns null for %p", (input) => {
+    expect(clockMinutes(input)).toBeNull();
+  });
+});
+
+describe("clockTime", () => {
+  it.each([
+    [0, "00:00"],
+    [450, "07:30"],
+    [1050, "17:30"],
+    [1439, "23:59"],
+    [1440, "00:00"],
+  ])("formats %p minutes as %p", (minutes, expected) => {
+    expect(clockTime(minutes)).toBe(expected);
+  });
+});
+
+describe("minutesBetweenClockTimes", () => {
+  it.each([
+    ["17:00", "18:30", 90],
+    ["7:30", "08:00", 30],
+  ])("returns the length from %p to %p as %p", (start, end, expected) => {
+    expect(minutesBetweenClockTimes(start, end)).toBe(expected);
+  });
+
+  it("returns null when end equals start", () => {
+    expect(minutesBetweenClockTimes("17:00", "17:00")).toBeNull();
+  });
+
+  it("returns null when end is before start", () => {
+    expect(minutesBetweenClockTimes("18:00", "17:00")).toBeNull();
+  });
+
+  it("returns null when either side is empty", () => {
+    expect(minutesBetweenClockTimes("", "18:00")).toBeNull();
+    expect(minutesBetweenClockTimes("17:00", "")).toBeNull();
   });
 });
 
