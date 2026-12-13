@@ -144,6 +144,18 @@ const NEW_RUNTIME_EXPORTS = [
   'canonicalStartFen',
   'pgnTagBlock',
   'rewriteStartTags',
+  'withoutStartTags',
+  // notationEdit.ts
+  'NOTATION_EDITS',
+  'NOTATION_EDIT_LABELS',
+  'isMainLineNode',
+  'notationEditsFor',
+  'applyNotationEdit',
+  'moveSymbolName',
+  'commentMenuLabel',
+  'moveCommentTitle',
+  'CLEAR_MOVE_ANNOTATIONS_LABEL',
+  'moveCommentCount',
   // types/privateClass.ts
   'PRIVATE_CLASS_CONTRACT_TYPE_LABELS',
   // weeklyReportDisplay.ts
