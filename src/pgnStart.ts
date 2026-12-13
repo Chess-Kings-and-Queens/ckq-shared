@@ -57,3 +57,9 @@ export function repairPgnTextStartFens(raw: string): { text: string; repairedGam
   });
   return { text, repairedGames };
 }
+
+/** `tags` without the start-position tags. A writer that builds the PGN from a tree passes carried tags
+ *  through this, so the start always comes from the tree (`treeToPgn`), never from an older header. */
+export function withoutStartTags(tags: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(tags).filter(([key]) => key !== 'FEN' && key !== 'SetUp'));
+}

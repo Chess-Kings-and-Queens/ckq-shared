@@ -4,10 +4,12 @@ import {
   repairPgnStartFen,
   repairPgnTextStartFens,
   PUZZLE_START_ERROR_MESSAGE,
+  withoutStartTags,
 } from '../pgnStart';
-import { START_FEN, splitPgnGames } from '../chessUtils';
+import { START_FEN, splitPgnGames, parsePgnHeader, withPgnTags } from '../chessUtils';
 import { checkPgn } from '../pgnCheck';
-import { parsePgnTree } from '../moveTree';
+import { parsePgnTree, treeToPgn } from '../moveTree';
+import { applyNotationEdit } from '../notationEdit';
 
 // Real PGN from pgn-start-position-single-source-plan §1 (Week 21.1 Basic Rook Endgame g5, Week 24.1 King Walk g10).
 const ROOK_0_0 = '8/6R1/8/8/1kp5/8/7r/2K5 w - - 0 0';
@@ -154,5 +156,25 @@ describe('repairPgnTextStartFens', () => {
 describe('PUZZLE_START_ERROR_MESSAGE', () => {
   test('is the coach-facing text', () => {
     expect(PUZZLE_START_ERROR_MESSAGE).toBe("This puzzle can't be shown — ask your coach.");
+  });
+});
+
+describe('withoutStartTags', () => {
+  test('drops FEN and SetUp, keeps the rest, does not mutate its input', () => {
+    const input = { White: 'A', FEN: ROOK_0_1, SetUp: '1', Event: 'E' };
+    expect(withoutStartTags(input)).toEqual({ White: 'A', Event: 'E' });
+    expect(input).toEqual({ White: 'A', FEN: ROOK_0_1, SetUp: '1', Event: 'E' });
+  });
+
+  test('a position PGN re-rooted then written with the carried header starts from the new root', () => {
+    const pgn = '[White "A"]\n[SetUp "1"]\n[FEN "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"]\n\n1... e5 2. Nf3 Nc6 3. Bb5 a6 *';
+    const root = parsePgnTree(pgn);
+    if (!root) throw new Error('fixture did not parse');
+    const nc6 = root.children[0].children[0].children[0];
+    const r = applyNotationEdit('deletePrevious', root, root, nc6);
+    const out = withPgnTags(treeToPgn(r.root, { comments: true }), withoutStartTags(parsePgnHeader(pgn)));
+    const back = parsePgnTree(out);
+    expect(back?.fen).toBe(r.root.fen);
+    expect(parsePgnHeader(out).White).toBe('A');
   });
 });

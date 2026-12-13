@@ -12,6 +12,7 @@ export * from './fen';
 export * from './homeworkUtils';
 export * from './decodeJwt';
 export * from './moveTree';
+export * from './notationEdit';
 export * from './pgnCheck';
 export * from './pgnStart';
 export * from './puzzleLines';
