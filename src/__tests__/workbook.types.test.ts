@@ -4,6 +4,7 @@ import type {
   SubmitWorkbookMoveInput,
   SubmitWorkbookPickInput,
   SubmitWorkbookPickResult,
+  WorkbookContent,
   WorkbookContentChapter,
   WorkbookMoveResult,
 } from '../types/workbook';
@@ -88,10 +89,22 @@ describe('workbook move and pick contract', () => {
     expect(bad.result._id).toBe('r1');
   });
   test('WorkbookMoveResult requires attemptCorrect and reveal', () => {
-    const ok: WorkbookMoveResult = { _id: 'r1', positionDone: true, attemptsLeft: 0, nextPositionIndex: null, attemptCorrect: true, reveal: null };
+    const ok: WorkbookMoveResult = { _id: 'r1', positionDone: true, attemptsLeft: 0, nextPositionIndex: null, attemptCorrect: true, judge: null, reveal: null };
     // @ts-expect-error attemptCorrect and reveal are required
-    const bad: WorkbookMoveResult = { _id: 'r1', positionDone: true, attemptsLeft: 0, nextPositionIndex: null };
+    const bad: WorkbookMoveResult = { _id: 'r1', positionDone: true, attemptsLeft: 0, nextPositionIndex: null, judge: null };
     expect(ok.attemptCorrect).toBe(true);
     expect(bad._id).toBe('r1');
+  });
+  test('WorkbookMoveResult requires judge', () => {
+    // @ts-expect-error judge is required
+    const bad: WorkbookMoveResult = { _id: 'r1', positionDone: true, attemptsLeft: 0, nextPositionIndex: null, attemptCorrect: true, reveal: null };
+    expect(bad._id).toBe('r1');
+  });
+  test('WorkbookContent requires engineJudge', () => {
+    const ok: WorkbookContent = { workbookId: 'w1', title: 'W', maxAttempts: 3, scorePerPosition: 10, resultId: null, engineJudge: true, chapters: [] };
+    // @ts-expect-error engineJudge is required
+    const bad: WorkbookContent = { workbookId: 'w1', title: 'W', maxAttempts: 3, scorePerPosition: 10, resultId: null, chapters: [] };
+    expect(ok.engineJudge).toBe(true);
+    expect(bad.workbookId).toBe('w1');
   });
 });

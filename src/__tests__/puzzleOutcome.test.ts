@@ -22,7 +22,7 @@ function makeSubmitHomeworkMoveResult(overrides: Partial<SubmitHomeworkMoveResul
 }
 
 function makeWorkbookMoveResult(overrides: Partial<WorkbookMoveResult> = {}): WorkbookMoveResult {
-  return { _id: 'result-1', positionDone: true, attemptsLeft: 0, nextPositionIndex: 1, attemptCorrect: true, reveal: null, ...overrides };
+  return { _id: 'result-1', positionDone: true, attemptsLeft: 0, nextPositionIndex: 1, attemptCorrect: true, judge: null, reveal: null, ...overrides };
 }
 
 describe('answerOutcomeOf', () => {
@@ -105,6 +105,12 @@ describe('boardOutcomeOf', () => {
     const open = makeSubmitHomeworkMoveResult({ positionDone: false, nextPositionIndex: 0 });
     expect(boardOutcomeOf(open, false)).toStrictEqual({ kind: 'retry', judged: null });
     expect(boardOutcomeOf({ ...open, judge: JUDGE }, false)).toStrictEqual({ kind: 'retry', judged: JUDGE });
+  });
+
+  it('an acceptable move on an open position retries and carries the judge', () => {
+    const judge: HomeworkJudgeOutcome = { verdict: 'acceptable', credited: false };
+    const open = makeSubmitHomeworkMoveResult({ positionDone: false, nextPositionIndex: 0, attemptCorrect: false, judge });
+    expect(boardOutcomeOf(open, false)).toStrictEqual({ kind: 'retry', judged: judge });
   });
 
   it("(e) a correct preview on an open position moves to the server's index (the remount case)", () => {

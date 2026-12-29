@@ -720,6 +720,20 @@ describe('RESUME', () => {
   });
 });
 
+describe('RETRY_DECISION retryDelayMs', () => {
+  const pending = () => playingState({ phase: 'resolved-incorrect-pending' });
+
+  test('a given retryDelayMs schedules the retry-reset after it', () => {
+    const { effects } = reducePuzzleAttempt(pending(), { type: 'RETRY_DECISION', canRetry: true, retryDelayMs: JUDGED_ADVANCE_MS });
+    expect(effects).toEqual([{ type: 'SCHEDULE', kind: 'retry-reset', delayMs: JUDGED_ADVANCE_MS }]);
+  });
+
+  test('without it the delay is 1200', () => {
+    const { effects } = reducePuzzleAttempt(pending(), { type: 'RETRY_DECISION', canRetry: true });
+    expect(effects).toEqual([{ type: 'SCHEDULE', kind: 'retry-reset', delayMs: 1200 }]);
+  });
+});
+
 describe('RETRY_RESET_DELAY_MS', () => {
   test('is 1200 ms and is what a retry decision schedules', () => {
     expect(RETRY_RESET_DELAY_MS).toBe(1200);

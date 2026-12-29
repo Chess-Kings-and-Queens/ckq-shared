@@ -86,6 +86,9 @@ const NEW_RUNTIME_EXPORTS = [
   'CREDITED_VERDICTS',
   'isCreditedVerdict',
   'JUDGE_VERDICT_MESSAGES',
+  'SOLVING_VERDICTS',
+  'isSolvingVerdict',
+  'attemptsAllowedFor',
   // attemptScoring.ts
   'ATTEMPT_PERCENT_SLOTS',
   'DEFAULT_ATTEMPT_SCORING',

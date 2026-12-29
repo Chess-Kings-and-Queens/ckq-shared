@@ -204,7 +204,12 @@ export type PuzzleAttemptEvent =
    * other phase. See "The `canRetry` external input" above for the full
    * rationale.
    */
-  | { type: 'RETRY_DECISION'; canRetry: boolean }
+  | {
+      type: 'RETRY_DECISION';
+      canRetry: boolean;
+      /** How long the result stays before the retry; default RETRY_RESET_DELAY_MS. */
+      retryDelayMs?: number;
+    }
   /**
    * Fired by the adapter ~1200ms after entering `'resolved-incorrect-retry'`
    * (the `doRetryResetRef` logic, lines 104-121). The adapter is responsible
@@ -447,7 +452,7 @@ function handleRetryDecision(
   if (state.phase !== 'resolved-incorrect-pending') return { state, effects: [] };
   const phase: PuzzlePhase = event.canRetry ? 'resolved-incorrect-retry' : 'resolved-incorrect-final';
   const effects: PuzzleAttemptEffect[] = event.canRetry
-    ? [{ type: 'SCHEDULE', kind: 'retry-reset', delayMs: RETRY_RESET_DELAY_MS }]
+    ? [{ type: 'SCHEDULE', kind: 'retry-reset', delayMs: event.retryDelayMs ?? RETRY_RESET_DELAY_MS }]
     : [];
   return { state: { ...state, phase }, effects };
 }

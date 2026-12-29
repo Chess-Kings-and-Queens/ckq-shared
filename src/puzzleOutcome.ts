@@ -51,7 +51,7 @@ export type PositionOutcome =
   | { kind: 'move'; to: number | null; judged: HomeworkJudgeOutcome | null; reveal: QuestionReveal | null }
   | { kind: 'failed' };
 
-/** The server fields a board answer's outcome reads: homework sends all of them; workbook sends no judge; curriculum practice sends no judge or reveal. */
+/** The server fields a board answer's outcome reads: homework, workbook and curriculum practice all send the judge and the reveal. */
 export type BoardAnswerFields = PositionSubmissionOutcome & { judge?: HomeworkJudgeOutcome | null; reveal?: QuestionReveal | null };
 
 /**

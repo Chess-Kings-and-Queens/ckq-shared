@@ -5,6 +5,7 @@
 // (getWorkbookSummary, getWorkbookContent), backend/src/services/workbookResult.service.js
 // (createResult, submitMove), and backend/src/models/shared/positionResultSchemas.js.
 
+import type { HomeworkJudgeOutcome } from '../engineJudge';
 import type { PickOutcomeFields, PositionAnswerBody, PositionSubmissionOutcome, PuzzlePlayContent, QuestionReveal, StoredPick, SubmitHomeworkPickInput } from './homework';
 
 export interface WorkbookChapterSummary {
@@ -69,6 +70,7 @@ export interface WorkbookContent {
   maxAttempts: number;
   scorePerPosition: number;
   resultId: string | null;
+  engineJudge: boolean;
   chapters: WorkbookContentChapter[];
 }
 
@@ -88,6 +90,7 @@ export type SubmitWorkbookMoveInput = Omit<SubmitBoardMoveInput, 'moves'> & Posi
 export interface WorkbookMoveResult extends PositionSubmissionOutcome {
   _id: string;
   attemptCorrect: boolean;
+  judge: HomeworkJudgeOutcome | null;
   reveal: QuestionReveal | null;
 }
 
