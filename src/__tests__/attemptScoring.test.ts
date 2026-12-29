@@ -73,7 +73,7 @@ const LINE_CASES: LineCase[] = [
     resumeMoves: [],
     solved: true,
   },
-  { name: 'W4 acceptable on attempt 1', evaluator: R, attempts: [att([...PREFIX_6, 'Qb3'], 'acceptable')], earned: 0.8, attemptEarned: [0.8], stored: [80], resumeMoves: [], solved: true },
+  { name: 'W4 acceptable on attempt 1', evaluator: R, attempts: [att([...PREFIX_6, 'Qb3'], 'acceptable')], earned: 0.8, attemptEarned: [0.8], stored: [80], resumeMoves: PREFIX_6, solved: false },
   {
     name: 'W5 W1 then acceptable on attempt 2',
     evaluator: R,
@@ -81,8 +81,8 @@ const LINE_CASES: LineCase[] = [
     earned: 0.7,
     attemptEarned: [0.6, 0.1],
     stored: [60, 10],
-    resumeMoves: [],
-    solved: true,
+    resumeMoves: PREFIX_6,
+    solved: false,
   },
   { name: 'W6 a better move on attempt 1', evaluator: R, attempts: [att([...PREFIX_6, 'd4'], 'full')], earned: 1.0, attemptEarned: [1.0], stored: [100], resumeMoves: [], solved: true },
   { name: 'W7 time-out with no miss', evaluator: R, attempts: [att(['e4', 'e5', 'Nf3', 'Nc6'])], earned: 0.4, attemptEarned: [0.4], stored: [40], resumeMoves: ['e4', 'e5', 'Nf3', 'Nc6'], solved: false },
@@ -139,8 +139,8 @@ const LINE_CASES: LineCase[] = [
     earned: 0.696,
     attemptEarned: [0.6, 0.096],
     stored: [60, 10],
-    resumeMoves: [],
-    solved: true,
+    resumeMoves: PREFIX_6,
+    solved: false,
   },
   {
     name: 'W15 attempt 2 times out with no new move',
@@ -182,6 +182,32 @@ describe('scoreLineAttempts — worked examples', () => {
 
   test('no attempts: nothing earned, resume at the line start', () => {
     expect(scoreLineAttempts(R, [], { scoring: DEFAULT_ATTEMPT_SCORING })).toEqual({ earned: 0, attemptEarned: [], solved: false, resumeMoves: [] });
+  });
+});
+
+describe('scoreLineAttempts — acceptable leaves the line open', () => {
+  // One student ply, so an acceptable move banks 50 and a solve on attempt 2 adds 25.
+  const ONE = new QuizEvaluator('1. e4 *');
+
+  test('acceptable then solved earns 75', () => {
+    const line = scoreLineAttempts(ONE, [att(['d4'], 'acceptable'), att(['e4'])], { scoring: DEFAULT_ATTEMPT_SCORING });
+    expect(line.attemptEarned).toEqual([0.5, 0.25]);
+    expect(line.earned).toBe(0.75);
+    expect(line.solved).toBe(true);
+  });
+
+  test('a second acceptable move at the same point adds nothing', () => {
+    const line = scoreLineAttempts(ONE, [att(['d4'], 'acceptable'), att(['d4'], 'acceptable')], { scoring: DEFAULT_ATTEMPT_SCORING });
+    expect(line.attemptEarned).toEqual([0.5, 0]);
+    expect(line.earned).toBe(0.5);
+    expect(line.solved).toBe(false);
+  });
+
+  test('all-or-nothing is unchanged: an acceptable verdict pays nothing, a later solve pays its attempt percent', () => {
+    const credit = creditOfVerdict('acceptable', { allOrNothing: true });
+    const line = scoreLineAttempts(ONE, [att(['d4'], credit), att(['e4'])], { scoring: DEFAULT_ATTEMPT_SCORING, allOrNothing: true });
+    expect(line.attemptEarned).toEqual([0, 0.5]);
+    expect(line.solved).toBe(true);
   });
 });
 

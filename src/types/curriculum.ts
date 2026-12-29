@@ -28,6 +28,7 @@ export interface CurriculumContentCollection {
   order: number | null;
   maxAttempts: number;
   scorePerPosition: number;
+  engineJudge: boolean;
   /** Every `lesson` material's PGN joined with a blank line, and the first video URL; null when neither exists. */
   lesson: { pgnContent: string; videoUrl: string } | null;
   homework: {

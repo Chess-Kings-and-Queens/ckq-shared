@@ -39,6 +39,7 @@ describe('curriculum types', () => {
       order: 1,
       maxAttempts: 3,
       scorePerPosition: 10,
+      engineJudge: true,
       lesson: { pgnContent: '1. e4 e5 *', videoUrl: '' },
       homework: {
         materialId: 'mat-1',
@@ -61,5 +62,11 @@ describe('curriculum types', () => {
     expect(read.lesson?.pgnContent).toBe('1. e4 e5 *');
     expect(read.homework?.answers[0].bestScore).toBe(10);
     expect(content.weeksToGraduate).toBeNull();
+  });
+
+  it('CurriculumContentCollection requires engineJudge', () => {
+    // @ts-expect-error engineJudge is required
+    const bad: CurriculumContentCollection = { id: 'col-a', title: 'Openings', description: '', order: 1, maxAttempts: 3, scorePerPosition: 10, lesson: null, homework: null };
+    expect(bad.id).toBe('col-a');
   });
 });

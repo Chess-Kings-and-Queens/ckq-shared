@@ -3,6 +3,9 @@ import {
   CREDITED_VERDICTS,
   isCreditedVerdict,
   JUDGE_VERDICT_MESSAGES,
+  SOLVING_VERDICTS,
+  isSolvingVerdict,
+  attemptsAllowedFor,
 } from '../engineJudge';
 
 describe('JUDGE_VERDICTS / CREDITED_VERDICTS', () => {
@@ -22,6 +25,45 @@ describe('isCreditedVerdict', () => {
 
   test.each(['wrong', 'illegal', 'foo', '', null, undefined])('%p is not credited', (verdict) => {
     expect(isCreditedVerdict(verdict)).toBe(false);
+  });
+});
+
+describe('SOLVING_VERDICTS / isSolvingVerdict', () => {
+  test('SOLVING_VERDICTS is exact, better and equivalent, frozen', () => {
+    expect([...SOLVING_VERDICTS]).toEqual(['exact', 'better', 'equivalent']);
+    expect(Object.isFrozen(SOLVING_VERDICTS)).toBe(true);
+  });
+
+  test.each(['exact', 'better', 'equivalent'])('%s solves', (verdict) => {
+    expect(isSolvingVerdict(verdict)).toBe(true);
+  });
+
+  test.each(['acceptable', 'wrong', 'illegal', '', null, undefined])('%p does not solve', (verdict) => {
+    expect(isSolvingVerdict(verdict)).toBe(false);
+  });
+});
+
+describe('attemptsAllowedFor', () => {
+  test('no acceptable attempt: the maximum', () => {
+    expect(attemptsAllowedFor([], 3)).toBe(3);
+    expect(attemptsAllowedFor(['wrong', null, 'wrong'], 3)).toBe(3);
+  });
+
+  test('an acceptable last attempt adds one', () => {
+    expect(attemptsAllowedFor(['wrong', 'wrong', 'acceptable'], 3)).toBe(4);
+  });
+
+  test('an acceptable first attempt adds nothing', () => {
+    expect(attemptsAllowedFor(['acceptable', 'wrong', 'wrong'], 3)).toBe(3);
+  });
+
+  test('with one attempt, an acceptable one gives a second', () => {
+    expect(attemptsAllowedFor(['acceptable'], 1)).toBe(2);
+  });
+
+  test('a second extra attempt is never given', () => {
+    expect(attemptsAllowedFor(['wrong', 'wrong', 'acceptable', 'acceptable'], 3)).toBe(4);
+    expect(attemptsAllowedFor(['acceptable', 'acceptable'], 1)).toBe(2);
   });
 });
 

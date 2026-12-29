@@ -76,7 +76,7 @@ export interface LineScore {
   earned: number;
   /** 0..1 per attempt; sums to `earned`. Attempts after the solving one get 0. */
   attemptEarned: number[];
-  /** The line was finished: an exact match, or a full/acceptable credit. */
+  /** an exact match or a full credit; an acceptable credit leaves the line open */
   solved: boolean;
   /** SANs the next attempt starts from (solution plies, the opponent's reply included); [] when none. */
   resumeMoves: string[];
@@ -91,34 +91,36 @@ export function scoreLineAttempts(
   const units = evaluator.playerUnits;
   if (units === 0) return { earned: 0, attemptEarned: attempts.map(() => 0), solved: false, resumeMoves: [] };
 
-  let banked = 0;
+  const held = new Array<number>(units).fill(0); // 0..1 of each unit already banked
+  const partial = scoring.acceptablePercent / 100;
   let bankedPlies = 0;
   let solved = false;
   const attemptEarned: number[] = [];
 
   attempts.forEach((a, k) => {
-    const m = attemptPercent(scoring, k + 1) / 100;
     if (solved) {
       attemptEarned.push(0);
       return;
     }
+    const m = attemptPercent(scoring, k + 1) / 100;
     const { plies, playerUnits } = evaluator.matchedPrefix(a.moves);
     const exact = plies >= evaluator.quizMoves.length;
-    const newUnits = Math.max(0, playerUnits - banked);
-    const remainingAfter = units - Math.max(banked, playerUnits);
-    const credited = exact || a.credit !== 'none';
-    let share: number;
+    const full = exact || a.credit === 'full';
+    let share = 0;
     if (allOrNothing) {
-      share = credited ? m : 0;
+      share = full ? m : 0;
     } else {
-      share = (newUnits / units) * m;
-      if (!exact && a.credit === 'full') share += (remainingAfter / units) * m;
-      if (!exact && a.credit === 'acceptable') share += ((remainingAfter / units) * m * scoring.acceptablePercent) / 100;
+      for (let u = 0; u < units; u++) {
+        const target = full || u < playerUnits ? 1 : a.credit === 'acceptable' ? partial : 0;
+        if (target > held[u]) {
+          share += ((target - held[u]) / units) * m;
+          held[u] = target;
+        }
+      }
     }
     attemptEarned.push(share);
-    banked = Math.max(banked, playerUnits);
     bankedPlies = Math.max(bankedPlies, plies);
-    if (credited) solved = true;
+    if (full) solved = true;
   });
 
   const earned = Math.min(1, attemptEarned.reduce((sum, e) => sum + e, 0));
