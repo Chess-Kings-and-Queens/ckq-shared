@@ -6,6 +6,7 @@ import {
   WORK_LOG_SYNCED_COLOR,
   formatHoursMinutes,
   formatUpdatedAgo,
+  workLogActiveDaysText,
   workLogActivityColor,
 } from '../workLogDisplay';
 
@@ -94,5 +95,15 @@ describe('formatUpdatedAgo', () => {
 
   it('a future recordedAt (clock skew) is "Just now"', () => {
     expect(formatUpdatedAgo(new Date(nowMs + 5 * HOUR).toISOString(), nowMs)).toBe('Just now');
+  });
+});
+
+describe('workLogActiveDaysText', () => {
+  it.each([
+    [0, '0 of 7 days active'],
+    [4, '4 of 7 days active'],
+    [7, '7 of 7 days active'],
+  ])('%s → %s', (activeDays, expected) => {
+    expect(workLogActiveDaysText(activeDays)).toBe(expected);
   });
 });

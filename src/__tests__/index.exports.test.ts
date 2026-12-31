@@ -255,6 +255,15 @@ const NEW_RUNTIME_EXPORTS = [
   'librarySaveStatus',
   'LIBRARY_SAVE_COPY',
   'librarySaveStatusText',
+  // train.ts / workLogDisplay.ts (v0.79.0, train-activity-plan)
+  'trainAreaCountText',
+  'trainActivityTiles',
+  'trainWeekSummaryText',
+  'trainDayTitleText',
+  'trainDaySummaryText',
+  'trainDaySetText',
+  'trainDayAriaLabel',
+  'workLogActiveDaysText',
 ] as const;
 
 describe('package root exports (v0.36.0)', () => {

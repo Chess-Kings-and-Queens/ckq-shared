@@ -73,6 +73,10 @@ export interface WorkLogDay {
   hours: number;
   isToday: boolean;
   isFuture: boolean;
+  /** "Mon". */
+  dayLabel: string;
+  /** "Mon, Dec 14". */
+  dateLabel: string;
 }
 
 export interface WorkLogAggregate {
@@ -98,6 +102,10 @@ export interface WorkLogAggregate {
   activities: WorkLogActivityProgress[];
   focusActivityId: string | null;
   days: WorkLogDay[];
+  /** Days of the week with logged hours. */
+  activeDays: number;
+  /** The week's highest day, in hours: the scale of the day bars. */
+  maxDayHours: number;
   /** The tool catalog, in display order. */
   tools: WorkLogTool[];
 }
