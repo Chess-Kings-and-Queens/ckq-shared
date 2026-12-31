@@ -1,16 +1,46 @@
 import { parsePgnHeader } from '../chessUtils';
-import { buildTreeFromPgn, parsePgnTree } from '../moveTree';
+import { buildTreeFromPgn, clearAllAnnotations, parsePgnTree, treeToPgn } from '../moveTree';
 import {
   ADD_GAME_COPY,
   EMPTY_GAME_DETAILS,
   GAME_DETAIL_FIELDS,
   GAME_RESULT_OPTIONS,
+  LIBRARY_SAVE_COPY,
   buildLibraryPgn,
+  detailsFromGame,
   detailsFromPgnHeader,
   detailsPayload,
+  librarySaveStatus,
+  librarySaveStatusText,
+  moveTextKey,
   newGameDetails,
+  storedMoveTextKey,
 } from '../libraryGame';
 import type { GameDetails } from '../libraryGame';
+import type { StudentGame } from '../types/studentGames';
+
+const GAME: StudentGame = {
+  _id: 'game-1',
+  student: 'student-1',
+  white: 'Alice',
+  black: 'Bob',
+  whiteElo: null,
+  blackElo: null,
+  event: 'Club Championship',
+  site: '',
+  date: '2026.08.15',
+  round: '1',
+  result: '*',
+  pgn: '1. e4 e5 2. Nf3 Nc6 *',
+  startFen: null,
+  moveCount: 4,
+  title: 'Alice vs Bob',
+  notes: '',
+  tags: [],
+  source: 'manual',
+  createdAt: '2026-08-15T12:00:00.000Z',
+  updatedAt: '2026-08-15T12:00:00.000Z',
+};
 
 const DETAILS: GameDetails = { ...EMPTY_GAME_DETAILS, white: 'Alice', black: 'Bob', date: '2024-05-01', result: '1-0' };
 
@@ -150,5 +180,82 @@ describe('copy and form definitions', () => {
       { key: 'round', label: 'Round', maxLength: 20 },
       { key: 'site', label: 'City / State', maxLength: 200 },
     ]);
+  });
+});
+
+describe('moveTextKey / storedMoveTextKey', () => {
+  it('the stored key equals the tree key for a PGN with comments and tags', () => {
+    const pgn = '[White "A"]\n[Black "B"]\n\n1. e4 {best by test} e5 2. Nf3 $1 Nc6 *';
+    expect(storedMoveTextKey(pgn)).toBe(moveTextKey(buildTreeFromPgn(pgn)));
+    expect(storedMoveTextKey(pgn)).toBe(treeToPgn(buildTreeFromPgn(pgn), { comments: true }));
+    expect(storedMoveTextKey(pgn)).toContain('{ best by test }');
+    expect(storedMoveTextKey(pgn)).toContain('$1');
+  });
+
+  it('a freshly loaded annotated game is clean, and clearing its annotations changes the key', () => {
+    const pgn = '1. e4! { best [%clk 0:10:00] } e5 *';
+    const root = buildTreeFromPgn(pgn);
+    expect(storedMoveTextKey(pgn)).toBe(moveTextKey(root));
+    clearAllAnnotations(root);
+    expect(moveTextKey(root)).not.toBe(storedMoveTextKey(pgn));
+  });
+});
+
+describe('detailsFromGame', () => {
+  it('maps a null rating to an empty string and an unknown result to *', () => {
+    const details = detailsFromGame({ ...GAME, whiteElo: null, blackElo: 1450, result: 'weird' });
+    expect(details.whiteElo).toBe('');
+    expect(details.blackElo).toBe('1450');
+    expect(details.result).toBe('*');
+  });
+
+  it('turns a full PGN date into a date-input value and leaves a partial one as stored', () => {
+    expect(detailsFromGame({ ...GAME, date: '2024.05.01' }).date).toBe('2024-05-01');
+    expect(detailsFromGame({ ...GAME, date: '2024.??.??' }).date).toBe('2024.??.??');
+  });
+});
+
+describe('librarySaveStatus', () => {
+  it('is saving while a save is in flight, even with an error or changes', () => {
+    expect(librarySaveStatus({ saving: true, errorMessage: 'x', dirty: true })).toBe('saving');
+  });
+
+  it('is error when there is a message and no save in flight', () => {
+    expect(librarySaveStatus({ saving: false, errorMessage: 'x', dirty: true })).toBe('error');
+  });
+
+  it('is dirty with changes and no error', () => {
+    expect(librarySaveStatus({ saving: false, errorMessage: null, dirty: true })).toBe('dirty');
+  });
+
+  it('is saved when clean', () => {
+    expect(librarySaveStatus({ saving: false, errorMessage: null, dirty: false })).toBe('saved');
+  });
+});
+
+describe('librarySaveStatusText', () => {
+  it('reads the shared copy for each state and the message for an error', () => {
+    expect(librarySaveStatusText('saved', null)).toBe('All changes saved');
+    expect(librarySaveStatusText('dirty', null)).toBe('Unsaved changes');
+    expect(librarySaveStatusText('saving', null)).toBe('Saving…');
+    expect(librarySaveStatusText('error', 'Nope')).toBe('Nope');
+    expect(librarySaveStatusText('error', null)).toBe('');
+  });
+
+  it('holds the literal save and leave texts', () => {
+    expect(LIBRARY_SAVE_COPY).toEqual({
+      saved: 'All changes saved',
+      dirty: 'Unsaved changes',
+      saving: 'Saving…',
+      editDetails: 'Edit details',
+      saveChanges: 'Save changes',
+      savedButton: 'Saved',
+      saveFailed: "Couldn't save this game. Please try again.",
+      leaveTitle: 'You have unsaved changes',
+      leaveBody: 'Save your changes to this game before you leave?',
+      keepEditing: 'Keep editing',
+      leaveWithoutSaving: 'Leave without saving',
+      saveAndLeave: 'Save and leave',
+    });
   });
 });

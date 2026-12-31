@@ -1,7 +1,7 @@
 import { withPgnTags } from './chessUtils';
-import { treeToPgn } from './moveTree';
+import { buildTreeFromPgn, treeToPgn } from './moveTree';
 import type { MoveNode } from './moveTree';
-import type { CreateGameInput } from './types/studentGames';
+import type { CreateGameInput, StudentGame } from './types/studentGames';
 
 // A new library game's details, PGN tags and copy, shared by the website and the app (mobile-catch-up-3 S1.7).
 
@@ -72,6 +72,61 @@ export function detailsPayload(details: GameDetails): Partial<CreateGameInput> {
     round: details.round,
     result: details.result,
   };
+}
+
+export function detailsFromGame(game: StudentGame): GameDetails {
+  const stored = game.date || '';
+  const result = RESULTS.find((r) => r === game.result) ?? '*';
+  return {
+    white: game.white || '',
+    black: game.black || '',
+    whiteElo: game.whiteElo ? String(game.whiteElo) : '',
+    blackElo: game.blackElo ? String(game.blackElo) : '',
+    event: game.event || '',
+    site: game.site || '',
+    date: PGN_FULL_DATE.test(stored) ? stored.replace(/\./g, '-') : stored,
+    round: game.round || '',
+    result,
+  };
+}
+
+/** The dirty-check key: moves and annotations, no tags. */
+export function moveTextKey(root: MoveNode): string {
+  return treeToPgn(root, { comments: true });
+}
+
+export function storedMoveTextKey(pgn: string): string {
+  return treeToPgn(buildTreeFromPgn(pgn), { comments: true });
+}
+
+export type LibrarySaveStatus = 'saved' | 'dirty' | 'saving' | 'error';
+
+export function librarySaveStatus(
+  { saving, errorMessage, dirty }: { saving: boolean; errorMessage: string | null; dirty: boolean },
+): LibrarySaveStatus {
+  return saving ? 'saving' : errorMessage ? 'error' : dirty ? 'dirty' : 'saved';
+}
+
+export const LIBRARY_SAVE_COPY = {
+  saved: 'All changes saved',
+  dirty: 'Unsaved changes',
+  saving: 'Saving…',
+  editDetails: 'Edit details',
+  saveChanges: 'Save changes',
+  savedButton: 'Saved',
+  saveFailed: "Couldn't save this game. Please try again.",
+  leaveTitle: 'You have unsaved changes',
+  leaveBody: 'Save your changes to this game before you leave?',
+  keepEditing: 'Keep editing',
+  leaveWithoutSaving: 'Leave without saving',
+  saveAndLeave: 'Save and leave',
+} as const;
+
+export function librarySaveStatusText(status: LibrarySaveStatus, errorMessage: string | null): string {
+  return status === 'saved' ? LIBRARY_SAVE_COPY.saved
+    : status === 'dirty' ? LIBRARY_SAVE_COPY.dirty
+    : status === 'saving' ? LIBRARY_SAVE_COPY.saving
+    : errorMessage ?? '';
 }
 
 export const ADD_GAME_COPY = {
