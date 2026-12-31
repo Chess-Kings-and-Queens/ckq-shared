@@ -1,3 +1,5 @@
+import type { GameAnalysisSummary } from './gameAnalysis';
+
 // ── Domain types ─────────────────────────────────────────────────────────────
 //
 // Moved verbatim from website2.0's src/app/services/studentGames.ts. Pure API contract
@@ -94,3 +96,14 @@ export interface GameTimelineResult {
   /** Present only when the request sent withEvents=true: most recent event first. */
   events?: GameTimelineEvent[];
 }
+
+export interface BulkImportResult { imported: number; skippedInvalid: number; skippedDuplicate: number }
+
+export type GameTimelineRowWithAnalysis = GameTimelineRow & { analysis?: GameAnalysisSummary | null };
+
+/** GET /student-games/timeline, with the analysis state per row and the note for a student without game analysis. */
+export type GameTimelineWithAnalysis = Omit<GameTimelineResult, 'rows'> & {
+  rows: GameTimelineRowWithAnalysis[];
+  /** The backend's line for a student without game analysis; null otherwise. */
+  gameAnalysisNote: string | null;
+};

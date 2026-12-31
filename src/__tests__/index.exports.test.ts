@@ -216,6 +216,39 @@ const NEW_RUNTIME_EXPORTS = [
   'clockMinutes',
   'clockTime',
   'minutesBetweenClockTimes',
+  // gameReview.ts
+  'PREPARING_REFRESH_MS',
+  'gameMomentEyebrow',
+  'gameReviewTacticalCount',
+  'gameReviewIntro',
+  'STRATEGIC_REVIEW_INTRO',
+  'gameReviewStartRound',
+  'gameReviewRoundOffset',
+  'gameReviewBoardTarget',
+  'gameReviewSummaryText',
+  'GAME_REVIEW_COPY',
+  'gameReviewButton',
+  // positionReview.ts
+  'reviewedIndices',
+  'reviewStartContext',
+  'reviewAttemptText',
+  'reviewCounterText',
+  'reviewPickText',
+  'reviewNamedLabel',
+  'REVIEW_COPY',
+  // train.ts
+  'TRAIN_COPY',
+  'trainSolvedText',
+  'trainStatTiles',
+  // libraryGame.ts
+  'EMPTY_GAME_DETAILS',
+  'detailsFromPgnHeader',
+  'newGameDetails',
+  'buildLibraryPgn',
+  'detailsPayload',
+  'ADD_GAME_COPY',
+  'GAME_RESULT_OPTIONS',
+  'GAME_DETAIL_FIELDS',
 ] as const;
 
 describe('package root exports (v0.36.0)', () => {
