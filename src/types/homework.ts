@@ -385,3 +385,52 @@ export function homeworkConflictCode(status: number | null | undefined, message:
 }
 /** Keys the workbook/curriculum move responses carry beside the result document (backend D9); the backend always sends all three. */
 export interface PositionSubmissionOutcome { positionDone: boolean; attemptsLeft: number; nextPositionIndex: number | null }
+
+export interface AttemptDetail {
+  attemptNumber: number;
+  moves: string[];
+  isCorrect: boolean;
+  score: number;
+  timeTaken: number;
+  /** The choice a `choice` attempt sent; null for a board attempt. */
+  response: QuestionAnswer | null;
+}
+
+export interface ReviewPosition {
+  index: number;
+  /** Null for a position not played from a PGN (a choice question, a click or an arrow puzzle). */
+  pgnContent: string | null;
+  /** The PGN game and branch move the line comes from; absent on a stale result (the homework changed). */
+  game?: number;
+  branchMove?: string | null;
+  attempts: AttemptDetail[];
+  status: 'correct' | 'incorrect' | 'not_attempted';
+  score: number;
+  timeSpent: number | null;
+  question: HomeworkQuestion | null;
+  prompt: string | null;
+  reveal: QuestionReveal | null;
+  picks: StoredPick[];
+  clicks: ClickSummary | null;
+}
+
+// The review page's payload shape (GET /homework/:id/review) - validated against
+// backend/src/services/homework.service.js's getHomeworkReview: `positions` is always an
+// array (built via .map()), never missing.
+export interface HomeworkReview {
+  title: string;
+  timeLimit: number;
+  maxScore: number;
+  positions: ReviewPosition[];
+  /** One entry per position (same order); null when the result is stale (`changed`). */
+  lines: HomeworkPuzzleLine[] | null;
+  puzzles: HomeworkPuzzleSummary[] | null;
+  /** True when the student's result no longer matches the live PGN. */
+  changed: boolean;
+  /** True when some answers were given to an earlier version of this homework's puzzles (homework-replaced-material-resume-plan D5). */
+  answersFromEarlierVersion?: boolean;
+  /** The homework material's kind, and its board-puzzle flags (backend getHomeworkReview). */
+  kind: MaterialKind;
+  nameTheMove: boolean;
+  allowIllegalPosition: boolean;
+}
