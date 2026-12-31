@@ -249,6 +249,12 @@ const NEW_RUNTIME_EXPORTS = [
   'ADD_GAME_COPY',
   'GAME_RESULT_OPTIONS',
   'GAME_DETAIL_FIELDS',
+  'detailsFromGame',
+  'moveTextKey',
+  'storedMoveTextKey',
+  'librarySaveStatus',
+  'LIBRARY_SAVE_COPY',
+  'librarySaveStatusText',
 ] as const;
 
 describe('package root exports (v0.36.0)', () => {
