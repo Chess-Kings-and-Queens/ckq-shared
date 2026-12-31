@@ -1,4 +1,4 @@
-import type { WeeklyHistoryItem, WorkLogAggregate, WorkLogStatus } from '../types/workLog';
+import type { WeeklyHistoryItem, WorkLogAggregate, WorkLogDay, WorkLogStatus } from '../types/workLog';
 
 describe('workLog types', () => {
   it('WorkLogAggregate carries the backend-sent status, pace, activities and days', () => {
@@ -23,7 +23,9 @@ describe('workLog types', () => {
         { activityId: 'a1', label: 'Tactics', hoursPerWeek: 4, loggedHours: 2, met: false, suggestedTools: ['lichess'] },
       ],
       focusActivityId: 'a1',
-      days: [{ date: '2027-03-08', hours: 1, isToday: false, isFuture: false }],
+      days: [{ date: '2027-03-08', hours: 1, isToday: false, isFuture: false, dayLabel: 'Mon', dateLabel: 'Mon, Mar 8' }],
+      activeDays: 1,
+      maxDayHours: 1,
       tools: [{ key: 'lichess', label: 'Lichess' }],
     };
     expect(aggregate.status).toBe('on_pace');
@@ -53,8 +55,16 @@ describe('workLog types', () => {
       activities: [],
       focusActivityId: null,
       days: [],
+      activeDays: 0,
+      maxDayHours: 0,
     };
     expect(missing.status).toBe('no_target');
+  });
+
+  it('WorkLogDay requires the day labels', () => {
+    // @ts-expect-error missing `dayLabel`
+    const day: WorkLogDay = { date: '2027-03-08', hours: 1, isToday: false, isFuture: false, dateLabel: 'Mon, Mar 8' };
+    expect(day.date).toBe('2027-03-08');
   });
 
   it('WeeklyHistoryItem carries target and met flag, both nullable', () => {

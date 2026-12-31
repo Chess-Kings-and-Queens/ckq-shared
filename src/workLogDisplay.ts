@@ -69,3 +69,6 @@ export function formatUpdatedAgo(recordedAt: string, nowMs: number): string {
   if (days < 7) return `${days} days ago`;
   return formatDateOnlyET(recordedAt, { month: 'short', day: 'numeric', year: undefined });
 }
+
+/** "4 of 7 days active" under the Work Log day bars. */
+export const workLogActiveDaysText = (activeDays: number): string => `${activeDays} of 7 days active`;
