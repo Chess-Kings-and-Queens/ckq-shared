@@ -12,6 +12,7 @@ export const PUZZLE_STATUS = {
   timeUp: "Time's up.",
   tapAnswer: { title: 'Tap an answer', text: 'Then press Check.' },
   explanation: 'Explanation',
+  answer: 'Answer',
 } as const;
 
 /** "1 attempt left." / "2 attempts left." */

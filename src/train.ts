@@ -11,6 +11,8 @@ export const TRAIN_COPY = {
   areasHeading: 'Training areas',
   areasLead: "Work on these any time, as long as you like. New areas show up here as they're added for your level.",
   historyHeading: 'Your training',
+  historyTitle: 'Training history',
+  allSets: 'All',
   seeHistory: 'See history',
   go: 'Train →',
   empty: {

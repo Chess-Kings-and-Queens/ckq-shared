@@ -2,6 +2,7 @@ import type {
   GameAnalysisRecord,
   GameAnalysisReview,
   GameAnalysisSummary,
+  StudentColor,
 } from './types/gameAnalysis';
 
 // The game review's rules and copy, shared by the website and the app (mobile-catch-up-3 S1.5).
@@ -103,6 +104,10 @@ export const GAME_REVIEW_COPY = {
   sideTitle: 'Which side did you play?',
   sideLabel: 'I played',
   sidePrepare: 'Prepare',
+  sides: [
+    { value: 'white', label: 'White' },
+    { value: 'black', label: 'Black' },
+  ] as const satisfies readonly { value: StudentColor; label: string }[],
   prepareFailed: "Couldn't prepare this analysis. Please try again.",
 } as const;
 
