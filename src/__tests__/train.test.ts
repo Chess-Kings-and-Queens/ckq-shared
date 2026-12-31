@@ -36,6 +36,8 @@ describe('TRAIN_COPY', () => {
     expect(TRAIN_COPY.areasHeading).toBe('Training areas');
     expect(TRAIN_COPY.areasLead).toBe("Work on these any time, as long as you like. New areas show up here as they're added for your level.");
     expect(TRAIN_COPY.historyHeading).toBe('Your training');
+    expect(TRAIN_COPY.historyTitle).toBe('Training history');
+    expect(TRAIN_COPY.allSets).toBe('All');
     expect(TRAIN_COPY.seeHistory).toBe('See history');
     expect(TRAIN_COPY.go).toBe('Train →');
     expect(TRAIN_COPY.empty).toEqual({ title: 'No training here yet', body: 'Training for your level will show up here when it is ready.' });

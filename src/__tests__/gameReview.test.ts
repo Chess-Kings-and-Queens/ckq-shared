@@ -173,6 +173,10 @@ describe('copy', () => {
     expect(GAME_REVIEW_COPY.continue).toBe('Continue');
     expect(GAME_REVIEW_COPY.close).toBe('Close');
     expect(GAME_REVIEW_COPY.sideTitle).toBe('Which side did you play?');
+    expect(GAME_REVIEW_COPY.sides).toEqual([
+      { value: 'white', label: 'White' },
+      { value: 'black', label: 'Black' },
+    ]);
     expect(GAME_REVIEW_COPY.sideLabel).toBe('I played');
     expect(GAME_REVIEW_COPY.sidePrepare).toBe('Prepare');
     expect(GAME_REVIEW_COPY.prepareFailed).toBe("Couldn't prepare this analysis. Please try again.");

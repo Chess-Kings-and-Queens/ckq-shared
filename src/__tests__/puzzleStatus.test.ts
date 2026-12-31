@@ -18,6 +18,7 @@ describe('PUZZLE_STATUS', () => {
     expect(PUZZLE_STATUS.timeUp).toBe("Time's up.");
     expect(PUZZLE_STATUS.tapAnswer).toEqual({ title: 'Tap an answer', text: 'Then press Check.' });
     expect(PUZZLE_STATUS.explanation).toBe('Explanation');
+    expect(PUZZLE_STATUS.answer).toBe('Answer');
   });
 });
 
