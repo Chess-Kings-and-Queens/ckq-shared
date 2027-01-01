@@ -65,6 +65,15 @@ describe('formatTime', () => {
     expect(formatTime(120)).toBe('2 mins');
   });
 
+  test('rounds a fractional duration as a whole, never to 60 sec', () => {
+    expect(formatTime(839.8209999999999)).toBe('14 mins');
+    expect(formatTime(59.6)).toBe('1 mins');
+    expect(formatTime(119.5)).toBe('2 mins');
+    expect(formatTime(517.227)).toBe('8 mins 37 sec');
+    expect(formatTime(322.594)).toBe('5 mins 23 sec');
+    expect(formatTime(0.774)).toBe('1 sec');
+  });
+
   test('formats minutes with leftover seconds', () => {
     expect(formatTime(90)).toBe('1 mins 30 sec');
     expect(formatTime(125)).toBe('2 mins 5 sec');
