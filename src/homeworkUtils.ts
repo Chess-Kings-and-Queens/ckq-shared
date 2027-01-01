@@ -12,10 +12,13 @@ export function scoreColor(pct: number): string {
   return SCORE_HEX[scoreTone(pct)];
 }
 
+/** A duration in seconds as "N mins M sec", rounded to the whole second. Fractional input is allowed. */
 export function formatTime(seconds: number | null): string {
   if (!seconds) return "—";
-  const m = Math.floor(seconds / 60);
-  const s = Math.round(seconds % 60);
+  // Round the whole duration first: rounding the leftover seconds alone turns 839.8 into "13 mins 60 sec".
+  const total = Math.round(seconds);
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   if (m === 0) return `${s} sec`;
   return s === 0 ? `${m} mins` : `${m} mins ${s} sec`;
 }
